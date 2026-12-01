@@ -27,6 +27,23 @@ the device-picking and YIN pitch code with Threeline's Listen panel, but nothing
 - Laptop speakers cannot play a bass's fundamental: it sounds thin and noisy there. Judge it on headphones.
 - The computer's built-in microphone is refused, because it howls through the speakers.
 
+### What you need: cheaper options
+
+A Mac has no instrument input (its headphone jack is an output only), so something has to get the bass into it. It does
+not have to be an EVO 4. Prices are rough, as of late 2026.
+
+| Use | What | About |
+|---|---|---|
+| Practising | USB bass/guitar cable, e.g. Behringer UCG102 Guitar Link or IK iRig HD; listen on the Mac's headphone out | €25–100 |
+| Practising, better sound | Small interface with an instrument (Hi-Z) input, e.g. Behringer UM2 or M-Audio M-Track Solo | €45–60 |
+| Gig, into an amp | Interface with line outputs, e.g. Audient EVO 4 (see below) | €100+ |
+
+- For practising, the Mac's own headphone output is fine, wired: its delay is small. Set OUT to "This computer's output".
+- Any input the page sees works; the IN list picks a known interface by name, else choose it by hand.
+- For a gig without an interface already, a dedicated pedal such as the DigiTech Drop (about €130) costs about the same
+  and has no laptop to sleep, update or crash. With an interface you own, keep the laptop on mains power, sleep and
+  notifications off.
+
 ### Into a bass amp
 
 Bass → EVO 4 input → Mac (shifted) → EVO 4 line output → amp.
