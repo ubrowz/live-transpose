@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <title>Tunewarp</title>
+  <!-- Thumpline's four strings, cream and orange, bent up a step: the song moved to another key.
+       Tile and gold bar as in the family (threeline, 42, boids-society, tailwind-tally). -->
+  <rect width="32" height="32" rx="7" fill="#14171D"/>
+  <g fill="none" stroke-width="2.3" stroke-linecap="round">
+    <path d="M 5.5 9.2 C 12 9.2 14 6.2 19 6.2 L 26.5 6.2" stroke="#F2EDE4"/>
+    <path d="M 5.5 13.0 C 12 13.0 14 10.0 19 10.0 L 26.5 10.0" stroke="#E0885A"/>
+    <path d="M 5.5 16.8 C 12 16.8 14 13.8 19 13.8 L 26.5 13.8" stroke="#F2EDE4"/>
+    <path d="M 5.5 20.6 C 12 20.6 14 17.6 19 17.6 L 26.5 17.6" stroke="#E0885A"/>
+  </g>
+  <rect x="6" y="23.6" width="20" height="3.4" rx="1.7" fill="#F5C542"/>
+</svg>

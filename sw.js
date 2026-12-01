@@ -1,8 +1,9 @@
 // Keeps Tunewarp working offline. Online, every request goes to the network first, so a new version arrives
 // on the next load; the copy is kept. Offline, the kept copy is used.
-const CACHE = "tunewarp-v1";
+const CACHE = "tunewarp-v2";
 const FILES = ["./", "index.html", "manifest.webmanifest", "setup.svg",
-               "icons/icon.svg", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
+               "icons/favicon.svg", "icons/favicon-32.png", "icons/icon-180.png", "icons/icon-192.png",
+               "icons/icon-512.png", "icons/icon-maskable-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
