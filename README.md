@@ -40,6 +40,10 @@ the device-picking and YIN pitch code with Threeline's Listen panel, but nothing
   cannot pick an output: there OUT is greyed out and the Mac's output is used. With DevTools' device toolbar on, Chrome
   says it is a phone; that changes nothing on the page, but it misleads when reading `navigator.userAgent`.
 - Set the EVO 4 input gain so the page's IN meter reaches the amber segments on the hardest notes, without the CLIP light. Turn the unused input down.
+- Not a plug-in headphone amp (such as the NUX Mighty Plug) in the EVO 4's line output: it expects a pickup's level,
+  and its gain, compressor and noise gate turn finger touches into a crackle. That crackle is there at shift 0 too, so it
+  is not the shifter. Use the EVO 4's own headphone jack (¼"; a 3.5 → 6.35 mm adapter fits normal headphones) or the
+  Mac's. If you want its amp sounds anyway: gate and compressor off, a clean amp, the EVO 4's output knob well down.
 - Laptop speakers cannot play a bass's fundamental: it sounds thin and noisy there. Judge it on headphones.
 - The computer's built-in microphone is refused, because it howls through the speakers.
 
