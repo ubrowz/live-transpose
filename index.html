@@ -49,8 +49,9 @@
 
   /* top strip */
   .top{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
-  .brand h1{margin:0;font-weight:700;font-size:22px;letter-spacing:.18em;color:#eef0f3}
-  .brand .print{letter-spacing:.28em;margin-top:2px}
+  .brand h1{margin:0;font-weight:750;font-size:30px;line-height:1;letter-spacing:-.01em;color:#F2EDE4}
+  .brand h1 span{color:#E0885A}  /* as the Thumpline logo: cream, then orange */
+  .brand .print{letter-spacing:.28em;margin-top:5px}
   .routing{flex:1;display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
   .dev{display:flex;align-items:center;gap:10px;min-width:0}
   .dev .box{position:relative;display:flex;align-items:center;height:36px;border-radius:8px;border:1px solid var(--edge);background:#1c1d20;box-shadow:inset 0 1px 3px rgba(0,0,0,.6);min-width:0}
@@ -196,7 +197,7 @@
   <i class="screw tl" aria-hidden="true"></i><i class="screw tr" aria-hidden="true"></i><i class="screw bl" aria-hidden="true"></i><i class="screw br" aria-hidden="true"></i>
 
   <header class="top">
-    <div class="brand"><h1>TUNEWARP</h1><div class="print">Pitch shifter · ±12 semitones</div></div>
+    <div class="brand"><h1>Tune<span>warp</span></h1><div class="print">Pitch shifter · ±12 semitones</div></div>
     <div class="routing">
       <div class="dev"><label class="print" for="inDev">In</label><span class="box"><span class="led" id="inLed"></span><select id="inDev"><option value="">Audio interface (picked on Start)</option></select></span></div>
       <div class="dev" id="outRow"><label class="print" for="outDev">Out</label><span class="box"><span class="led" id="outLed"></span><select id="outDev"><option value="">This computer's output</option></select></span></div>
