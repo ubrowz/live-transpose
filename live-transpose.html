@@ -11,112 +11,279 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live transpose — Threeline</title>
+<title>Live transpose — pitch shifter</title>
 <style>
   :root{
-    --bg:#eceef1; --panel:#fff; --panel-2:#f6f7f9; --line:#d8dbe0;
-    --ink:#1b1d21; --ink-2:#5c626c; --accent:#2f6fd0; --accent-soft:#e4edfb;
-    --ok:#1f9d55; --warn:#b4540a; --warn-soft:#fdf0e3;
+    --room:#141517; --metal-1:#34363a; --metal-2:#2a2b2f; --metal-3:#232428;
+    --well:#121315; --edge:#45484e; --print:#9ea3ab; --print-2:#c9cdd3; --white:#e7e9ec;
+    --accent:#ff8a1f; --amber:#ffb547; --amber-dim:#c98a35; --amber-hi:#ffcf8a;
+    --led-g:#8ef07a; --led-a:#ffb02e; --led-r:#ff4d3d;
+    --led-g-off:#1e2f1c; --led-a-off:#3a2d14; --led-r-off:#3a1a17;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box}
-  body{
-    margin:0;background:var(--bg);color:var(--ink);
-    font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    -webkit-font-smoothing:antialiased;
+  html,body{margin:0;background:var(--room)}
+  body{color:var(--print-2);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding:16px 16px 40px}
+  button,select{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+
+  /* the unit is drawn at 1164 px wide and scaled to the window (see fit()) */
+  .stage{margin:0 auto}
+  .unit{
+    position:relative;width:1164px;transform-origin:0 0;
+    border-radius:16px;padding:26px 34px 18px;
+    background:linear-gradient(180deg,var(--metal-1) 0%,var(--metal-2) 55%,var(--metal-3) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -2px 0 rgba(0,0,0,.5),0 20px 50px rgba(0,0,0,.55);
+    display:flex;flex-direction:column;gap:22px;
   }
-  button,input,select{font:inherit;color:inherit}
-  main{max-width:560px;margin:0 auto;padding:28px 16px 60px}
-  h1{font-size:19px;font-weight:650;letter-spacing:-.01em;margin:0 0 4px}
-  h1 span{color:var(--ink-2);font-weight:400}
-  .sub{color:var(--ink-2);margin:0 0 18px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px;margin-bottom:14px}
-  .row{display:flex;align-items:center;gap:10px;margin:8px 0}
-  .row > label:first-child{width:92px;flex:0 0 auto;color:var(--ink-2)}
-  select{border:1px solid var(--line);border-radius:7px;background:var(--panel);padding:5px 8px;min-width:0;flex:1}
-  .btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 14px;cursor:pointer;white-space:nowrap}
-  .btn:hover{background:var(--panel-2)}
-  .btn:active{transform:translateY(1px)}
-  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  .btn.primary:hover{filter:brightness(1.07)}
-  .btn:disabled{opacity:.45;cursor:default;transform:none}
-  #go{width:100%;padding:10px;font-weight:600;font-size:15px;margin-top:6px}
-  .meter{flex:1;height:8px;border-radius:4px;background:var(--panel-2);border:1px solid var(--line);overflow:hidden}
-  .meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .06s linear}
-  .meter i.hot{background:#d33}
-  .msg{color:var(--ink-2);font-size:13px;margin-top:8px;min-height:1.4em}
-  .msg.warn{color:var(--warn)}
+  .screw{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#8d9198,#3b3d42);box-shadow:0 1px 1px rgba(0,0,0,.6)}
+  .screw::after{content:"";position:absolute;left:2px;right:2px;top:5px;height:2px;background:#2a2b2f;transform:rotate(35deg)}
+  .screw.tl{left:12px;top:12px}.screw.tr{right:12px;top:12px}.screw.bl{left:12px;bottom:12px}.screw.br{right:12px;bottom:12px}
+  .print{font-size:11px;letter-spacing:.2em;color:var(--print);text-transform:uppercase}
+  .print.w{color:var(--white);font-weight:600}
 
-  .keys{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
-  .keys select{flex:0 0 auto;font-weight:600}
-  .keys .arrow{color:var(--ink-2)}
-  .shift{display:flex;align-items:center;justify-content:center;gap:18px}
-  .shift .btn{width:54px;height:54px;border-radius:50%;font-size:26px;line-height:1;padding:0}
-  .amount{text-align:center;min-width:150px}
-  .amount b{display:block;font-size:52px;font-weight:650;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
-  .amount span{color:var(--ink-2)}
-  .zero{display:block;margin:8px auto 0;font-size:13px;padding:3px 10px}
-  .notes{display:flex;justify-content:center;align-items:baseline;gap:14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-  .notes div{text-align:center;min-width:90px}
-  .notes small{display:block;color:var(--ink-2);font-size:12px}
-  .notes b{font-size:28px;font-weight:650}
-  .notes .to b{color:var(--accent)}
-  .notes .arrow{color:var(--ink-2);font-size:20px}
-  .notes.idle b{color:#c4c8ce}
+  /* top strip */
+  .top{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+  .brand h1{margin:0;font-weight:700;font-size:22px;letter-spacing:.18em;color:#eef0f3}
+  .brand .print{letter-spacing:.28em;margin-top:2px}
+  .routing{flex:1;display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+  .dev{display:flex;align-items:center;gap:10px;min-width:0}
+  .dev .box{position:relative;display:flex;align-items:center;height:36px;border-radius:8px;border:1px solid var(--edge);background:#1c1d20;box-shadow:inset 0 1px 3px rgba(0,0,0,.6);min-width:0}
+  .dev .led{position:absolute;left:12px;width:7px;height:7px;border-radius:50%;background:#3b3d42;pointer-events:none}
+  .dev .led.on{background:var(--led-g);box-shadow:0 0 6px var(--led-g)}
+  .dev select{appearance:none;-webkit-appearance:none;border:0;background:transparent;height:34px;padding:0 30px 0 28px;max-width:230px;
+    font:13px var(--mono);color:var(--white);cursor:pointer;text-overflow:ellipsis}
+  .dev select:disabled{color:var(--print);cursor:default}
+  .dev .box::after{content:"";position:absolute;right:12px;top:14px;width:6px;height:6px;border-right:1.5px solid var(--print);border-bottom:1.5px solid var(--print);transform:rotate(45deg);pointer-events:none}
+  .dev select option{background:#1c1d20;color:var(--white)}
+  .power{display:flex;align-items:center;gap:12px;height:48px;padding:0 18px 0 8px;border-radius:26px;border:1px solid #4a4d53;cursor:pointer;
+    background:linear-gradient(180deg,#3a3c41,#26272b);box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+  .power:active{transform:translateY(1px)}
+  .power .ring{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#1a1b1e;box-shadow:0 0 0 2px #6a6d73;transition:box-shadow .2s}
+  .power svg path{stroke:#6a6d73;transition:stroke .2s}
+  .power[aria-pressed="true"] .ring{box-shadow:0 0 0 2px var(--accent),0 0 14px rgba(255,138,31,.55)}
+  .power[aria-pressed="true"] svg path{stroke:var(--accent)}
+  .power .ptxt{font-size:12px;font-weight:600;letter-spacing:.22em;color:var(--white);min-width:44px;text-align:left}
 
-  input[type=range]{flex:1;accent-color:var(--accent)}
-  .val{width:58px;text-align:right;color:var(--ink-2);font-variant-numeric:tabular-nums}
-  .delay{font-variant-numeric:tabular-nums}
-  .bt{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px}
-  .help{color:var(--ink-2);font-size:13px}
-  .help p{margin:6px 0}
-  kbd{font:12px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel)}
-  a{color:var(--accent)}
+  /* body */
+  .body{display:flex;gap:22px;align-items:stretch}
+  .meterCol{width:54px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .meter{flex:1;min-height:200px;width:34px;padding:6px;border-radius:8px;background:var(--well);
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.06);display:flex;flex-direction:column-reverse;gap:4px}
+  .meter i{flex:1;border-radius:2px;background:var(--led-g-off)}
+  .meter i.a{background:var(--led-a-off)} .meter i.r{background:var(--led-r-off)}
+  .meter i.on{background:var(--led-g);box-shadow:0 0 8px rgba(142,240,122,.6)}
+  .meter i.a.on{background:var(--led-a);box-shadow:0 0 8px rgba(255,176,46,.6)}
+  .meter i.r.on{background:var(--led-r);box-shadow:0 0 8px rgba(255,77,61,.6)}
+  .clip{width:12px;height:12px;border-radius:50%;background:var(--led-r-off);box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+  .clip.on{background:var(--led-r);box-shadow:0 0 10px var(--led-r)}
+
+  .center{width:460px;flex:0 0 auto;display:flex;flex-direction:column;gap:18px}
+  .lcd{border-radius:12px;padding:10px;background:#0d0e10;box-shadow:inset 0 2px 6px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.07)}
+  .glass{position:relative;height:242px;border-radius:6px;padding:18px 22px;overflow:hidden;display:flex;flex-direction:column;
+    background:radial-gradient(ellipse at 50% 30%,#241a0c 0%,#140f08 70%);font-family:var(--mono);color:var(--amber);text-shadow:0 0 10px rgba(255,170,60,.45)}
+  .glass::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0,rgba(0,0,0,.16) 1px,transparent 1px,transparent 3px)}
+  .glass .lab{font-size:11px;letter-spacing:.2em;color:var(--amber-dim)}
+  .glass .row1{display:flex;justify-content:space-between}
+  .glass .big{display:flex;align-items:flex-end;gap:22px}
+  #amt{font-size:100px;font-weight:800;line-height:1;letter-spacing:-.04em;min-width:190px;font-variant-numeric:tabular-nums}
+  .glass .side{display:flex;flex-direction:column;gap:6px;padding-bottom:14px}
+  #amtName{font-size:14px;letter-spacing:.08em;color:var(--amber-hi);text-transform:uppercase}
+  .glass .keyline{font-size:26px;font-weight:600}
+  .glass .arr{color:var(--amber-dim)}
+  .glass .rule{height:1px;background:rgba(255,181,71,.22);margin:auto 0 12px}
+  .glass .row3{display:flex;justify-content:space-between;align-items:baseline}
+  .glass .row3 b{font-size:22px}
+  .glass.idle #nPlay,.glass.idle #nSound{color:var(--amber-dim);text-shadow:none}
+
+  .keyhead{display:flex;align-items:center;justify-content:space-between}
+  .seg{display:flex;padding:3px;border-radius:8px;background:#17181b;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
+  .seg button{height:30px;padding:0 14px;border:0;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;letter-spacing:.16em;background:transparent;color:var(--print)}
+  .seg button[aria-pressed="true"]{background:#3d4046;color:#fff}
+  .piano{position:relative;height:128px;border-radius:8px;padding:6px;background:var(--well);box-shadow:inset 0 2px 4px rgba(0,0,0,.8)}
+  .piano .in{position:relative;height:100%}
+  .piano button{position:absolute;top:0;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-weight:600}
+  .piano .w{width:calc(100% / 7 - 4px);height:100%;border-radius:0 0 6px 6px;background:#eceef1;color:#1b1c1f;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);padding-bottom:10px;gap:4px;font-size:14px}
+  .piano .b{width:38px;height:62%;border-radius:0 0 5px 5px;background:#1b1c1f;color:var(--white);box-shadow:0 3px 4px rgba(0,0,0,.6);padding-bottom:7px;gap:2px;font-size:11px;z-index:1}
+  .piano .w.from{background:#d0d4da}.piano .b.from{background:#55585e}
+  .piano button.to{background:var(--accent);color:#1b1c1f}
+  .piano button:active{filter:brightness(.92)}
+  .piano .tag{font-size:9px;font-weight:700;letter-spacing:.12em;color:#5b5f66;min-height:11px}
+  .piano .b .tag{font-size:8px;color:var(--print-2)}
+  .piano button.to .tag{color:#1b1c1f}
+
+  /* knobs */
+  .shiftCol{width:300px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .dial{position:relative;width:300px;height:300px}
+  .dial .tick{position:absolute;width:3px;border-radius:2px;background:#5a5d63;transform:translate(-50%,-50%) rotate(var(--a))}
+  .dial .tick.major{background:#8d9198}
+  .dial .tick.on{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  .dial .num{position:absolute;width:34px;margin:-8px 0 0 -17px;text-align:center;font:600 12px var(--mono);color:#b7bcc4}
+  .dial .num.on{color:var(--accent)}
+  .knob{position:absolute;border-radius:50%;cursor:ns-resize;touch-action:none;outline-offset:6px}
+  .knob svg{display:block;overflow:visible}
+  .knob .rot{transition:transform .06s linear}
+  #shiftKnob{left:60px;top:60px;width:180px;height:180px}
+  .nudge{display:flex;align-items:center;gap:10px}
+  .hw{height:36px;border-radius:8px;border:1px solid #4a4d53;background:linear-gradient(180deg,#3a3c41,#26272b);cursor:pointer;color:var(--white);box-shadow:0 1px 2px rgba(0,0,0,.4)}
+  .hw:active{transform:translateY(1px)}
+  .hw:disabled{opacity:.4;cursor:default;transform:none}
+  .hw.sq{width:44px;font-size:18px}
+  .hw.txt{padding:0 14px;font-size:11px;font-weight:600;letter-spacing:.18em}
+  .hint{font-size:11px;color:var(--print);margin-top:4px}
+
+  .smallCol{width:140px;flex:0 0 auto;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:4px 0 10px;gap:16px}
+  .sk{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .sk .well{position:relative;width:140px;height:140px}
+  .sk .dot{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#3b3d42}
+  .sk .dot.on{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+  .sk .knob{left:24px;top:24px;width:92px;height:92px}
+  .sk .val{font:13px var(--mono);color:var(--white)}
+
+  /* status strip */
+  .status{display:flex;align-items:center;gap:14px;min-height:34px;padding:8px 14px;border-radius:8px;background:#0d0e10;box-shadow:inset 0 1px 3px rgba(0,0,0,.8);font:12px var(--mono);color:var(--amber-dim)}
+  #msg.warn,.status .bt{color:#ff8a6a}
+  .status .bt{margin-left:auto}
+
+  .help{max-width:1164px;margin:18px auto 0;color:var(--print);font-size:13px;text-align:center}
+  .help p{margin:4px 0}
+  kbd{font:12px var(--mono);border:1px solid var(--edge);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#1c1d20;color:var(--white)}
+
+  /* a narrow window: no scaling, the parts stack */
+  @media (max-width:759px){
+    body{padding:8px 8px 32px}
+    .unit{width:100%;padding:22px 16px 16px}
+    .body{flex-wrap:wrap;justify-content:center;gap:18px 20px}
+    .center{width:100%;order:-1}
+    .glass{height:auto;min-height:200px}
+    #amt{font-size:84px;min-width:130px}
+    .meter{min-height:180px}
+    .smallCol{flex-direction:row;width:auto;padding:0}
+    .top{gap:14px}
+    .routing{flex:1 1 100%;order:3;flex-direction:column;align-items:stretch}
+    .dev label{width:34px}
+    .dev .box{flex:1}
+    .dev select{max-width:none;width:100%}
+    .meterCol{width:100%;flex-direction:row;gap:10px}
+    .meterCol > .print:first-child{width:34px}
+    .meter{flex:1;min-height:0;height:22px;width:auto;flex-direction:row;gap:3px;padding:5px}
+    .glass .row3{flex-wrap:wrap;gap:6px 18px}
+    .glass .row3 b{font-size:19px}
+    .seg button{padding:0 10px;letter-spacing:.1em}
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Live transpose <span>· Threeline</span></h1>
-  <p class="sub">Play a song in the singer's key with the fingering you already know. What you play goes to the headphones moved up or down.</p>
+<div class="stage" id="stage">
+<div class="unit" id="unit">
+  <i class="screw tl" aria-hidden="true"></i><i class="screw tr" aria-hidden="true"></i><i class="screw bl" aria-hidden="true"></i><i class="screw br" aria-hidden="true"></i>
 
-  <div class="card">
-    <div class="row"><label for="inDev">Input</label><select id="inDev"><option value="">Audio interface (picked on Start)</option></select></div>
-    <div class="row" id="outRow"><label for="outDev">Output</label><select id="outDev"><option value="">This computer's output</option></select></div>
-    <div class="row"><label>Level</label><div class="meter"><i id="level"></i></div></div>
-    <button class="btn primary" id="go">Start</button>
-    <div class="msg" id="msg"></div>
-    <div class="bt" id="btWarn" hidden>Bluetooth headphones are about 0.2 s behind: too late to play along. Plug wired headphones into the audio interface.</div>
-  </div>
-
-  <div class="card">
-    <div class="keys">
-      <span>Song is in</span><select id="keyFrom" title="The key the song is written in"></select>
-      <span class="arrow">→</span>
-      <span>sing it in</span><select id="keyTo" title="The key the singer wants"></select>
+  <header class="top">
+    <div class="brand"><h1>LIVE TRANSPOSE</h1><div class="print">Pitch shifter · ±12 semitones</div></div>
+    <div class="routing">
+      <div class="dev"><label class="print" for="inDev">In</label><span class="box"><span class="led" id="inLed"></span><select id="inDev"><option value="">Audio interface (picked on Start)</option></select></span></div>
+      <div class="dev" id="outRow"><label class="print" for="outDev">Out</label><span class="box"><span class="led" id="outLed"></span><select id="outDev"><option value="">This computer's output</option></select></span></div>
     </div>
-    <div class="shift">
-      <button class="btn" id="down" title="A semitone lower (←)">−</button>
-      <div class="amount"><b id="amt">0</b><span id="amtName">as played</span></div>
-      <button class="btn" id="up" title="A semitone higher (→)">+</button>
+    <button class="power" id="go" aria-pressed="false" title="Start or stop (Space)">
+      <span class="ring"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v6M4.4 3.8a5.5 5.5 0 1 0 7.2 0" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+      <span class="ptxt" id="goTxt">START</span>
+    </button>
+  </header>
+
+  <div class="body">
+    <div class="meterCol">
+      <div class="print">In</div>
+      <div class="meter" id="mIn" role="meter" aria-label="Input level" aria-valuemin="-48" aria-valuemax="0" aria-valuenow="-48"></div>
+      <i class="clip" id="clipIn" title="The input is overloading: turn the gain down on the interface"></i>
+      <div class="print" style="font-size:10px">Clip</div>
     </div>
-    <button class="btn zero" id="zero" title="Back to as played (0)">As played</button>
-    <div class="notes idle" id="notes">
-      <div><small>you play</small><b id="nPlay">–</b></div>
-      <div class="arrow">→</div>
-      <div class="to"><small>it sounds</small><b id="nSound">–</b></div>
+
+    <div class="center">
+      <div class="lcd"><div class="glass idle" id="glass">
+        <div class="row1 lab"><span>SHIFT</span><span id="lcdStatus">STANDBY</span></div>
+        <div class="big">
+          <div id="amt" aria-live="polite">0</div>
+          <div class="side">
+            <div id="amtName">as played</div>
+            <div class="keyline"><span id="kFrom">E</span> <span class="arr">→</span> <span id="kTo">E</span></div>
+          </div>
+        </div>
+        <div class="rule"></div>
+        <div class="row3">
+          <span><span class="lab">YOU PLAY </span><b id="nPlay">–</b><span class="arr"> → </span><span class="lab">SOUNDS </span><b id="nSound">–</b></span>
+          <span><span class="lab">DELAY </span><b id="delay">–</b></span>
+        </div>
+      </div></div>
+
+      <div class="keyhead">
+        <div class="print">Key · tap to set</div>
+        <div class="seg" role="group" aria-label="What a tap on a key sets">
+          <button id="modeFrom" aria-pressed="false">SONG IS IN</button>
+          <button id="modeTo" aria-pressed="true">SING IT IN</button>
+        </div>
+      </div>
+      <div class="piano"><div class="in" id="piano"></div></div>
+    </div>
+
+    <div class="shiftCol">
+      <div class="print w" style="font-size:12px;letter-spacing:.3em">Shift</div>
+      <div class="dial" id="dial">
+        <div class="knob" id="shiftKnob" role="slider" tabindex="0" aria-label="Shift in semitones" aria-valuemin="-12" aria-valuemax="12" aria-valuenow="0">
+          <svg width="180" height="180" viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <radialGradient id="capBig" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#f4f5f7"/><stop offset=".55" stop-color="#b9bdc3"/><stop offset="1" stop-color="#7d8188"/></radialGradient>
+              <radialGradient id="skirtBig" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#3a3c41"/><stop offset="1" stop-color="#141517"/></radialGradient>
+            </defs>
+            <circle cx="50" cy="53" r="49" fill="rgba(0,0,0,.45)"/>
+            <circle cx="50" cy="50" r="48" fill="url(#skirtBig)"/>
+            <g class="rot" style="transform-origin:50px 50px"><circle cx="50" cy="50" r="45.5" fill="none" stroke="#4b4e54" stroke-width="3.4" stroke-dasharray="1.4 1.6"/></g>
+            <circle cx="50" cy="50" r="37" fill="url(#capBig)"/>
+            <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(255,255,255,.35)" stroke-width=".6"/>
+            <g class="rot" style="transform-origin:50px 50px"><line x1="50" y1="6" x2="50" y2="24" stroke="#ff8a1f" stroke-width="3.2" stroke-linecap="round"/><circle cx="50" cy="19" r="2.2" fill="#2a2b2f"/></g>
+          </svg>
+        </div>
+      </div>
+      <div class="nudge">
+        <button class="hw sq" id="down" aria-label="A semitone lower" title="A semitone lower (←)">−</button>
+        <button class="hw txt" id="zero" title="Back to as played (0)">AS PLAYED</button>
+        <button class="hw sq" id="up" aria-label="A semitone higher" title="A semitone higher (→)">+</button>
+      </div>
+      <div class="hint">drag, scroll or ← → · double-click for 0</div>
+    </div>
+
+    <div class="smallCol">
+      <div class="sk">
+        <div class="print w">Level</div>
+        <div class="well" id="volWell">
+          <div class="knob" id="volKnob" role="slider" tabindex="0" aria-label="Level" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+        <div class="val" id="volV"></div>
+      </div>
+      <div class="sk">
+        <div class="print w" title="The instrument as you play it, mixed in: handy to check the fingering">Dry</div>
+        <div class="well" id="dryWell">
+          <div class="knob" id="dryKnob" role="slider" tabindex="0" aria-label="Unshifted sound mixed in" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+        <div class="val" id="dryV"></div>
+      </div>
+    </div>
+
+    <div class="meterCol">
+      <div class="print">Out</div>
+      <div class="meter" id="mOut" role="meter" aria-label="Output level" aria-valuemin="-48" aria-valuemax="0" aria-valuenow="-48"></div>
+      <i class="clip" id="clipOut" title="The output is being rounded off: turn the level down"></i>
+      <div class="print" style="font-size:10px">Clip</div>
     </div>
   </div>
 
-  <div class="card">
-    <div class="row"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="100"><span class="val" id="volV"></span></div>
-    <div class="row"><label for="dry" title="The bass as you play it, mixed in quietly — handy to check the fingering">Unshifted</label><input type="range" id="dry" min="0" max="100"><span class="val" id="dryV"></span></div>
-    <div class="row"><label>Delay</label><span class="delay" id="delay">–</span></div>
-  </div>
+  <div class="status" role="status"><span id="msg">Press Start, or Space.</span><span class="bt" id="btWarn" hidden>Bluetooth is about 0.2 s behind: too late to play along. Use wired headphones in the interface.</span></div>
+</div>
+</div>
 
-  <div class="help">
-    <p>Keys: <kbd>←</kbd> <kbd>→</kbd> a semitone, <kbd>0</kbd> as played, <kbd>Space</kbd> start or stop.</p>
-    <p>For the shortest delay, use wired headphones in the audio interface. The lowest notes take the longest to shift: they need one vibration to be heard first, and the low E's vibration lasts 24 ms. Nothing is recorded or sent anywhere.</p>
-  </div>
-</main>
+<div class="help">
+  <p>Keys: <kbd>←</kbd> <kbd>→</kbd> a semitone, <kbd>0</kbd> as played, <kbd>Space</kbd> start or stop.</p>
+  <p>For the shortest delay, use wired headphones in the audio interface. The lowest notes take the longest to shift: they need one vibration to be heard first, and a bass's low E vibration lasts 24 ms. Nothing is recorded or sent anywhere.</p>
+</div>
 
 <!-- The shifter runs on the browser's audio thread, in blocks of 128 samples. -->
 <script type="text/plain" id="shifterSrc">
@@ -168,6 +335,7 @@ class Shifter extends AudioWorkletProcessor {
     this.pv = 0; this.hfAcc = 0; this.hfAvg = 0; this.A = -1e9;   // the last pluck: where it starts in the buffer
     this.C = Math.round(0.004 * sr);                    // how long a pluck's click lasts
     this.dSum = 0; this.dN = 0; this.peak = 0; this.tell = 0;
+    this.opk = 0; this.over = false;                     // the output's peak, and whether it was rounded off hard
     this.set = m => {
       if (m.semis !== undefined) this.r = Math.pow(2, m.semis / 12);
       if (m.wet !== undefined) this.wet = m.wet;
@@ -337,15 +505,17 @@ class Shifter extends AudioWorkletProcessor {
       let o = this.gw * v + this.gd * (src ? src[i] : 0);
       // turned up past the top: rounded off gently instead of clipped hard
       const ao = Math.abs(o);
+      if (ao > 1) this.over = true;
       if (ao > 0.7) o = Math.sign(o) * (0.7 + 0.3 * Math.tanh((ao - 0.7) / 0.3));
       out[i] = o;
+      const ap = Math.abs(o); if (ap > this.opk) this.opk = ap;
       this.dSum += d; this.dN++;
     }
 
     this.tell += n;
     if (this.tell >= sampleRate / 20){
-      this.port.postMessage({ peak: this.peak, delay: this.dSum / this.dN / sampleRate, live: this.live, nch });
-      this.tell = 0; this.peak = 0; this.dSum = 0; this.dN = 0;
+      this.port.postMessage({ peak: this.peak, outPeak: this.opk, over: this.over, delay: this.dSum / this.dN / sampleRate, live: this.live, nch });
+      this.tell = 0; this.peak = 0; this.dSum = 0; this.dN = 0; this.opk = 0; this.over = false;
     }
     return true;
   }
@@ -363,35 +533,144 @@ const K = {
   dry: "threeline-transpose-dry", out: "threeline-transpose-output", input: "threeline-input",
 };
 const num = (k, d, lo, hi) => { const v = +(localStorage.getItem(k) ?? d); return Number.isFinite(v) && v >= lo && v <= hi ? v : d; };
+const signed = v => v > 0 ? "+" + v : v < 0 ? "−" + -v : "0";
 
 let semis = num(K.semis, 0, -12, 12);
 let keyFrom = num(K.from, 4, 0, 11);                      // E
+let vol = num(K.vol, 70, 0, 100), dry = num(K.dry, 0, 0, 100);
+let tapSets = "to";                                        // what a tap on the keyboard sets: the song's key or the sung one
 let run = null;                                            // { ctx, stream, node, an, buf, timer, chain }
+
+/* ---------- the unit, scaled to the window ---------- */
+
+function fit(){
+  const unit = $("#unit"), stage = $("#stage");
+  if (innerWidth < 760){ unit.style.transform = ""; stage.style.width = stage.style.height = ""; return; }
+  const k = Math.min(1, (document.documentElement.clientWidth - 32) / 1164);
+  unit.style.transform = k < 1 ? `scale(${k})` : "";
+  stage.style.width = 1164 * k + "px";
+  stage.style.height = unit.offsetHeight * k + "px";
+}
+addEventListener("resize", fit);
+
+/* ---------- knobs ---------- */
+
+// A knob: drag up or down, scroll, arrow keys, double-click for its rest value.
+function knob(el, o){
+  let drag = null;
+  el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); drag = { y: e.clientY, v: o.get() }; el.focus(); e.preventDefault(); });
+  el.addEventListener("pointermove", e => { if (drag) o.set(drag.v + (drag.y - e.clientY) / o.px); });
+  const end = () => { drag = null; };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  el.addEventListener("wheel", e => { e.preventDefault(); o.set(o.get() - Math.sign(e.deltaY) * o.wheel); }, { passive: false });
+  el.addEventListener("dblclick", () => o.set(o.rest));
+  el.addEventListener("keydown", e => {
+    const up = e.key === "ArrowUp" || e.key === "ArrowRight", down = e.key === "ArrowDown" || e.key === "ArrowLeft";
+    if (up || down){ o.set(o.get() + (up ? o.step : -o.step)); }
+    else if (e.key === "PageUp" || e.key === "PageDown"){ o.set(o.get() + (e.key === "PageUp" ? 5 : -5) * o.step); }
+    else if (e.key === "Home"){ o.set(o.min); } else if (e.key === "End"){ o.set(o.max); }
+    else return;
+    e.preventDefault(); e.stopPropagation();
+  });
+}
+const rotate = (el, deg) => { for (const g of el.querySelectorAll(".rot")) g.style.transform = `rotate(${deg}deg)`; };
+
+// the shift dial: 25 positions over 270°
+{
+  const dial = $("#dial");
+  for (let v = -12; v <= 12; v++){
+    const a = v / 12 * 135, r = a * Math.PI / 180, major = v % 3 === 0;
+    const t = document.createElement("i");
+    t.className = "tick" + (major ? " major" : ""); t.dataset.v = v;
+    t.style.cssText = `left:${150 + 118 * Math.sin(r)}px;top:${150 - 118 * Math.cos(r)}px;height:${major ? 14 : 8}px;--a:${a}deg`;
+    dial.prepend(t);
+    if (major){
+      const n = document.createElement("span");
+      n.className = "num"; n.dataset.v = v; n.textContent = signed(v); n.setAttribute("aria-hidden", "true");
+      n.style.cssText = `left:${150 + 140 * Math.sin(r)}px;top:${150 - 140 * Math.cos(r)}px`;
+      dial.prepend(n);
+    }
+  }
+}
+knob($("#shiftKnob"), { get: () => semis, set: v => setSemis(Math.round(v)), px: 12, wheel: 1, step: 1, rest: 0, min: -12, max: 12 });
+
+// the two small knobs, with a ring of 13 lights
+const SMALL = `<svg width="92" height="92" viewBox="0 0 100 100" aria-hidden="true">
+  <circle cx="50" cy="54" r="48" fill="rgba(0,0,0,.45)"/><circle cx="50" cy="50" r="48" fill="#1b1c1f"/>
+  <g class="rot" style="transform-origin:50px 50px"><circle cx="50" cy="50" r="44.5" fill="none" stroke="#45484e" stroke-width="5" stroke-dasharray="2 2.4"/></g>
+  <circle cx="50" cy="50" r="34" fill="#2e3034" stroke="#4d5056"/><circle cx="44" cy="42" r="22" fill="rgba(255,255,255,.05)"/>
+  <g class="rot" style="transform-origin:50px 50px"><line x1="50" y1="8" x2="50" y2="28" stroke="#eef0f3" stroke-width="4" stroke-linecap="round"/></g></svg>`;
+for (const w of ["#volWell", "#dryWell"]){
+  const well = $(w);
+  well.querySelector(".knob").innerHTML = SMALL;
+  for (let i = 0; i < 13; i++){
+    const r = (-135 + 270 * i / 12) * Math.PI / 180, d = document.createElement("i");
+    d.className = "dot"; d.style.cssText = `left:${70 + 64 * Math.sin(r)}px;top:${70 - 64 * Math.cos(r)}px`;
+    well.append(d);
+  }
+}
+knob($("#volKnob"), { get: () => vol, set: v => { vol = Math.max(0, Math.min(100, Math.round(v))); mix(); }, px: 1.5, wheel: 3, step: 2, rest: 50, min: 0, max: 100 });
+knob($("#dryKnob"), { get: () => dry, set: v => { dry = Math.max(0, Math.min(100, Math.round(v))); mix(); }, px: 1.5, wheel: 3, step: 2, rest: 0, min: 0, max: 100 });
+function smallKnob(well, v){
+  rotate(well.querySelector(".knob"), -135 + 270 * v / 100);
+  well.querySelectorAll(".dot").forEach((d, i) => d.classList.toggle("on", v > 0 && i / 12 <= v / 100 + 1e-9));
+}
+
+/* ---------- the keyboard: one octave, C to B ---------- */
+
+{
+  const piano = $("#piano"), whites = [0, 2, 4, 5, 7, 9, 11];
+  for (let pc = 0; pc < 12; pc++){
+    const b = document.createElement("button"), white = whites.includes(pc);
+    b.className = white ? "w" : "b"; b.dataset.pc = pc;
+    b.style.left = white ? `calc(${whites.indexOf(pc)} * 100% / 7)` : `calc(${whites.indexOf(pc - 1) + 1} * 100% / 7 - 21px)`;
+    b.innerHTML = `<span class="tag"></span><span>${NAMES[pc]}</span>`;
+    b.addEventListener("click", () => {
+      if (tapSets === "from"){ keyFrom = pc; localStorage.setItem(K.from, keyFrom); setSemis(semis); }
+      else {
+        // the nearer way, down when it is a tritone either way
+        let d = ((pc - keyFrom) % 12 + 12) % 12;
+        if (d >= 6) d -= 12;
+        setSemis(d);
+      }
+    });
+    piano.append(b);
+  }
+}
+function setTapSets(m){
+  tapSets = m;
+  $("#modeFrom").setAttribute("aria-pressed", m === "from"); $("#modeTo").setAttribute("aria-pressed", m === "to");
+}
+$("#modeFrom").addEventListener("click", () => setTapSets("from"));
+$("#modeTo").addEventListener("click", () => setTapSets("to"));
 
 /* ---------- the amount ---------- */
 
-for (const sel of [$("#keyFrom"), $("#keyTo")]) sel.innerHTML = NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join("");
-
-function setSemis(v, fromKeys){
+function setSemis(v){
   semis = Math.max(-12, Math.min(12, v));
   localStorage.setItem(K.semis, semis);
-  $("#amt").textContent = semis > 0 ? "+" + semis : semis < 0 ? "−" + -semis : "0";
+  const to = ((keyFrom + semis) % 12 + 12) % 12;
+  $("#amt").textContent = signed(semis);
   $("#amtName").textContent = semis === 0 ? "as played" : (semis > 0 ? "up " : "down ") + INTERVALS[Math.abs(semis)];
-  $("#keyFrom").value = keyFrom;
-  if (!fromKeys) $("#keyTo").value = ((keyFrom + semis) % 12 + 12) % 12;
+  $("#kFrom").textContent = NAMES[keyFrom]; $("#kTo").textContent = NAMES[to];
+  const k = $("#shiftKnob");
+  rotate(k, semis / 12 * 135);
+  k.setAttribute("aria-valuenow", semis);
+  k.setAttribute("aria-valuetext", semis === 0 ? "as played" : signed(semis) + " semitones, " + $("#amtName").textContent);
+  for (const t of $("#dial").querySelectorAll(".tick")){
+    const v = +t.dataset.v;
+    t.classList.toggle("on", semis === 0 ? v === 0 : semis > 0 ? v > 0 && v <= semis : v < 0 && v >= semis);
+  }
+  for (const n of $("#dial").querySelectorAll(".num")) n.classList.toggle("on", +n.dataset.v === semis);
+  for (const b of $("#piano").children){
+    const pc = +b.dataset.pc, isFrom = pc === keyFrom, isTo = pc === to && semis !== 0;
+    b.classList.toggle("from", isFrom); b.classList.toggle("to", isTo);
+    b.firstChild.textContent = isFrom && isTo ? "SONG·SING" : isFrom ? "SONG" : isTo ? "SING" : "";
+    b.setAttribute("aria-label", NAMES[pc] + (isFrom ? ", the song's key" : "") + (isTo || (isFrom && semis === 0) ? ", the key it sounds in" : ""));
+  }
   $("#down").disabled = semis <= -12; $("#up").disabled = semis >= 12;
   if (run) run.node.port.postMessage({ semis });
 }
-// From the two keys: the nearer way, down when it is a tritone either way.
-function fromKeys(){
-  keyFrom = +$("#keyFrom").value;
-  localStorage.setItem(K.from, keyFrom);
-  let d = ((+$("#keyTo").value - keyFrom) % 12 + 12) % 12;
-  if (d >= 6) d -= 12;
-  setSemis(d, true);
-}
-$("#keyFrom").addEventListener("change", () => { keyFrom = +$("#keyFrom").value; localStorage.setItem(K.from, keyFrom); setSemis(semis); });
-$("#keyTo").addEventListener("change", fromKeys);
 $("#down").addEventListener("click", () => setSemis(semis - 1));
 $("#up").addEventListener("click", () => setSemis(semis + 1));
 $("#zero").addEventListener("click", () => setSemis(0));
@@ -407,23 +686,49 @@ document.addEventListener("keydown", e => {
   }
 });
 
-/* ---------- volume ---------- */
+/* ---------- level ---------- */
 
 function mixLevels(){
-  const g = 4 * Math.pow(+$("#vol").value / 100, 2);        // even along the slider; halfway is as loud as it comes in, the top 4× (+12 dB)
-  return { wet: g, dry: g * Math.pow(+$("#dry").value / 100, 2) };
+  const g = 4 * Math.pow(vol / 100, 2);                    // even along the knob; halfway is as loud as it comes in, the top 4× (+12 dB)
+  return { wet: g, dry: g * Math.pow(dry / 100, 2) };
 }
 function mix(){
-  const vol = +$("#vol").value, dry = +$("#dry").value;
   const db = vol ? Math.round(20 * Math.log10(4 * Math.pow(vol / 100, 2))) : null;
-  $("#volV").textContent = db === null ? "off" : (db > 0 ? "+" : db < 0 ? "−" : "") + Math.abs(db) + " dB"; $("#dryV").textContent = dry;
+  const volText = db === null ? "off" : signed(db) + " dB";
+  $("#volV").textContent = volText; $("#dryV").textContent = dry + "%";
+  $("#volKnob").setAttribute("aria-valuenow", vol); $("#volKnob").setAttribute("aria-valuetext", volText);
+  $("#dryKnob").setAttribute("aria-valuenow", dry); $("#dryKnob").setAttribute("aria-valuetext", dry + " percent");
+  smallKnob($("#volWell"), vol); smallKnob($("#dryWell"), dry);
   localStorage.setItem(K.vol, vol); localStorage.setItem(K.dry, dry);
   if (run) run.node.port.postMessage(mixLevels());
 }
-$("#vol").value = num(K.vol, 70, 0, 100);
-$("#dry").value = num(K.dry, 0, 0, 100);
-$("#vol").addEventListener("input", mix);
-$("#dry").addEventListener("input", mix);
+
+/* ---------- meters ---------- */
+
+const SEGS = 20, FLOOR = -48;
+for (const m of ["#mIn", "#mOut"]){
+  for (let i = 0; i < SEGS; i++){
+    const s = document.createElement("i");
+    if (i >= SEGS - 2) s.className = "r"; else if (i >= SEGS - 6) s.className = "a";
+    $(m).append(s);
+  }
+}
+const meterState = { in: { hold: 0, clip: 0 }, out: { hold: 0, clip: 0 } };
+// a peak (0…1) as lit segments, with a slowly falling peak light; over: a clip for the light
+function meter(id, clipId, st, peak, over){
+  const db = x => x > 0 ? 20 * Math.log10(x) : -99;
+  st.hold = Math.max(peak, st.hold * 0.96);
+  const lit = Math.round((db(peak) - FLOOR) / -FLOOR * SEGS), hold = Math.round((db(st.hold) - FLOOR) / -FLOOR * SEGS) - 1;
+  const el = $(id);
+  el.childNodes.forEach((s, i) => s.classList.toggle("on", i < lit || (i === hold && hold > 0)));
+  el.setAttribute("aria-valuenow", Math.max(FLOOR, Math.round(db(peak))));
+  if (over) st.clip = Date.now();
+  $(clipId).classList.toggle("on", Date.now() - st.clip < 1500);
+}
+function metersOff(){
+  for (const k of ["in", "out"]) meterState[k] = { hold: 0, clip: 0 };
+  meter("#mIn", "#clipIn", meterState.in, 0, false); meter("#mOut", "#clipOut", meterState.out, 0, false);
+}
 
 /* ---------- start and stop ---------- */
 
@@ -436,8 +741,8 @@ const BLUETOOTH = /airpods|bluetooth|buds|beats|bose|jabra|wh-1000|wf-1000|power
 const CAN_SINK = "setSinkId" in AudioContext.prototype;
 if (!CAN_SINK){
   $("#outDev").disabled = true;
-  $("#outDev").innerHTML = `<option value="">The Mac's sound output (pick it in System Settings › Sound)</option>`;
-  $("#outDev").title = "This browser cannot send sound to a chosen output. Use Chrome or Edge, or make the audio interface the Mac's sound output.";
+  $("#outDev").innerHTML = `<option value="">The Mac's sound output</option>`;
+  $("#outDev").title = "This browser cannot send sound to a chosen output. Use Chrome or Edge, or make the audio interface the computer's sound output (System Settings › Sound).";
 }
 
 // Both lists, from what the browser tells. Names only come once it may listen.
@@ -468,15 +773,22 @@ if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices){
   navigator.mediaDevices.addEventListener("devicechange", refreshDevices);
 }
 
+function running(on){
+  $("#go").setAttribute("aria-pressed", on); $("#goTxt").textContent = on ? "ON" : "START";
+  $("#inLed").classList.toggle("on", on); $("#outLed").classList.toggle("on", on);
+  $("#lcdStatus").textContent = on ? "● LISTENING" : "STANDBY";
+}
+
 function stop(){
   if (!run) return;
   clearInterval(run.timer);
   for (const t of run.stream.getTracks()) t.stop();
   run.ctx.close();
   run = null;
-  $("#go").textContent = "Start"; $("#go").classList.add("primary");
-  $("#level").style.width = "0"; $("#delay").textContent = "–";
-  $("#notes").classList.add("idle"); $("#nPlay").textContent = $("#nSound").textContent = "–";
+  running(false); metersOff();
+  $("#delay").textContent = "–"; $("#delay").title = "";
+  $("#glass").classList.add("idle"); $("#nPlay").textContent = $("#nSound").textContent = "–";
+  msg("Stopped. Press Start, or Space.");
 }
 
 async function start(){
@@ -527,7 +839,7 @@ async function start(){
   const inLabel = (ins.find(d => d.deviceId === cur) || ins.find(d => d.deviceId === "default") || {}).label || "";
   if (BUILT_IN.test(inLabel)){
     for (const t of stream.getTracks()) t.stop(); ctx.close();
-    msg("That is the computer's own microphone: played out of its own speakers it howls. Pick the audio interface above, then Start.", true);
+    msg("That is the computer's own microphone: played out of its own speakers it howls. Pick the audio interface at IN, then Start.", true);
     return;
   }
 
@@ -551,14 +863,18 @@ async function start(){
   const an = ctx.createAnalyser(); an.fftSize = 4096;
   node.connect(lp, 1); lp.connect(an);
 
-  run = { ctx, stream, node, an, buf: new Float32Array(an.fftSize), timer: 0, delay: 0, peak: 0,
+  run = { ctx, stream, node, an, buf: new Float32Array(an.fftSize), timer: 0, delay: 0, peak: 0, outPeak: 0, over: false,
           chain: (ctx.baseLatency || 0) + (ctx.outputLatency || 0) + (set.latency || 0), hist: [] };
-  node.port.onmessage = e => { run && Object.assign(run, { delay: e.data.delay, peak: e.data.peak }); };
+  node.port.onmessage = e => {
+    if (!run) return;
+    const d = e.data;
+    run.delay = d.delay; run.peak = Math.max(run.peak, d.peak); run.outPeak = Math.max(run.outPeak, d.outPeak || 0); run.over = run.over || !!d.over;
+  };
   mix();
   run.timer = setInterval(tick, 50);
   track.addEventListener("ended", () => { if (run && run.stream === stream){ stop(); msg("The input went away. Pick it again and Start.", true); } });
-  $("#go").textContent = "Stop"; $("#go").classList.remove("primary");
-  msg("Listening to " + (inLabel || "the input") + (set.channelCount > 1 ? ", whichever input has the bass" : "") + ".");
+  running(true);
+  msg("Listening to " + (inLabel || "the input") + (set.channelCount > 1 ? ", whichever input is played" : "") + ".");
 }
 
 function btCheck(outs){
@@ -615,12 +931,12 @@ const noteName = midi => NAMES[((midi % 12) + 12) % 12] + (Math.floor(midi / 12)
 function tick(){
   const st = run;
   if (!st) return;
-  const pk = st.peak;
-  const lv = $("#level");
-  lv.style.width = Math.max(0, Math.min(100, (20 * Math.log10(pk + 1e-9) + 60) / 60 * 100)) + "%";
-  lv.classList.toggle("hot", pk > 0.89);
+  meter("#mIn", "#clipIn", meterState.in, st.peak, st.peak >= 0.99);
+  meter("#mOut", "#clipOut", meterState.out, st.outPeak, st.over);
+  st.peak = 0; st.outPeak = 0; st.over = false;
   const ms = x => Math.round(x * 1000);
-  $("#delay").textContent = `about ${ms(st.chain + st.delay)} ms — ${ms(st.chain)} audio in and out, ${ms(st.delay)} shifting`;
+  $("#delay").textContent = ms(st.chain + st.delay) + " ms";
+  $("#delay").title = `${ms(st.chain)} ms audio in and out, ${ms(st.delay)} ms shifting`;
 
   st.an.getFloatTimeDomainData(st.buf);
   let s = 0; for (const v of st.buf) s += v * v;
@@ -631,14 +947,17 @@ function tick(){
     if (st.hist.every(m => m === midi)){
       $("#nPlay").textContent = noteName(midi);
       $("#nSound").textContent = noteName(midi + semis);
-      $("#notes").classList.remove("idle");
+      $("#glass").classList.remove("idle");
     }
     st.quiet = 0;
-  } else if (++st.quiet > 24) $("#notes").classList.add("idle");
+  } else if (++st.quiet > 24) $("#glass").classList.add("idle");
 }
 
 setSemis(semis);
 mix();
+metersOff();
+fit();
+if (document.fonts) document.fonts.ready.then(fit);
 </script>
 </body>
 </html>

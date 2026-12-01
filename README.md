@@ -9,7 +9,7 @@ python3 -m http.server 8765 --bind 127.0.0.1   # in this folder
 ```
 
 Then open http://127.0.0.1:8765/live-transpose.html. Opened as a `file://` page it works too, but Chrome forgets the
-microphone permission there, so device names (and so the EVO 4 in the Output list) only show after Start. From
+microphone permission there, so device names (and so the EVO 4 in the OUT list) only show after Start. From
 `127.0.0.1` the permission sticks and both lists fill when the page opens. Use `127.0.0.1`, not `localhost`, if
 another server already holds the port on IPv6.
 
@@ -20,10 +20,10 @@ the device-picking and YIN pitch code with Threeline's Listen panel, but nothing
 
 - Wired headphones in the EVO 4. Bluetooth adds about 200 ms, which is too late to play along; the page warns about it.
 - **EVO 4 direct monitoring off** (monitor mix turned fully to playback), or you hear the unshifted bass on top.
-- On the page, set Output to the EVO 4 (Chrome's `setSinkId`), or make the EVO 4 the Mac's sound output. Safari and Firefox
-  cannot pick an output: there the row is greyed out and the Mac's output is used. With DevTools' device toolbar on, Chrome
+- On the page, set OUT to the EVO 4 (Chrome's `setSinkId`), or make the EVO 4 the Mac's sound output. Safari and Firefox
+  cannot pick an output: there OUT is greyed out and the Mac's output is used. With DevTools' device toolbar on, Chrome
   says it is a phone; that changes nothing on the page, but it misleads when reading `navigator.userAgent`.
-- Set the EVO 4 input gain so the page's Level meter reaches about two thirds on the hardest notes. Turn the unused input down.
+- Set the EVO 4 input gain so the page's IN meter reaches the amber segments on the hardest notes, without the CLIP light. Turn the unused input down.
 - Laptop speakers cannot play a bass's fundamental: it sounds thin and noisy there. Judge it on headphones.
 - The computer's built-in microphone is refused, because it howls through the speakers.
 
@@ -38,10 +38,22 @@ Bass → EVO 4 input → Mac (shifted) → EVO 4 line output → amp.
 - Into a normal instrument input it works, but line level is much hotter than a pickup: start with the EVO 4's output knob
   low and turn up slowly, or the amp's preamp distorts. A reamp box brings it back to instrument level properly.
 - A normal guitar cable (TS) from the line output is fine; a short TRS cable too.
-- Page Output on the EVO 4, monitor mix fully to playback, Unshifted at 0, or the unshifted bass goes to the amp as well.
+- Page OUT on the EVO 4, monitor mix fully to playback, DRY at 0, or the unshifted bass goes to the amp as well.
 - Hum (50 Hz) is a ground loop between computer and amp: run the MacBook on battery, or use a DI/reamp box with ground lift.
 - The amp adds no delay of note; the page's delay figure holds. Distance to the speaker adds about 3 ms per metre.
 - No microphone in the chain, so no feedback.
+
+## The panel
+
+Drawn like a piece of hardware, at 1164 px and scaled to fit the window; below 760 px wide the parts stack instead.
+
+- **SHIFT**: a knob with 25 click positions, −12…+12. Drag up or down, scroll, arrow keys, double-click for 0; or −, AS PLAYED, +.
+- **Display**: the shift, its interval, the keys (song → sung), the note played and the note heard, and the delay (hover it for in/out vs shifting).
+- **Key keyboard**: one octave. With SING IT IN, a tap sets the key it is sung in (the nearer way, down for a tritone);
+  with SONG IS IN, it sets the song's key and keeps the shift.
+- **LEVEL** (off … +12 dB) and **DRY** (the unshifted sound mixed in), knobs with a ring of lights.
+- **IN / OUT meters**: 20 segments, −48…0 dBFS, with a falling peak light. CLIP: input at full scale, or output rounded off hard.
+- Keys: ← → a semitone, 0 as played, Space start/stop. Settings are kept in `localStorage`.
 
 ## How it shifts
 
@@ -62,8 +74,8 @@ fails from `file://`) runs a pitch-synchronous delay-line shifter:
 - With two input channels it follows the one being played. It switches only when the other is louder by 4× for about 0.1 s,
   above about −55 dBFS, and within 10 dB of how loud the bass has been lately (a hold falling 20 dB in 30 s). Without the
   last two, an unused input's hiss took over in every pause and the start of each note was lost.
-- Volume runs from off to 4× (+12 dB), halfway being as loud as it comes in; past 0.7 the output is rounded off with a tanh
-  instead of clipping.
+- LEVEL runs from off to 4× (+12 dB), halfway being as loud as it comes in; past 0.7 the output is rounded off with a tanh
+  instead of clipping. The OUT meter's CLIP light shows when it is being rounded off hard (above 1 before the limiter).
 
 Tried and dropped: holding back downward jumps until a pluck has passed (it let the delay grow to over 100 ms), and
 resyncing the head to each pluck (it broke the pitch going up).
