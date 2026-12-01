@@ -64,7 +64,7 @@
   .notes.idle b{color:#c4c8ce}
 
   input[type=range]{flex:1;accent-color:var(--accent)}
-  .val{width:44px;text-align:right;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .val{width:58px;text-align:right;color:var(--ink-2);font-variant-numeric:tabular-nums}
   .delay{font-variant-numeric:tabular-nums}
   .bt{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px}
   .help{color:var(--ink-2);font-size:13px}
@@ -160,6 +160,8 @@ class Shifter extends AudioWorkletProcessor {
     this.cs = new Float32Array(Math.ceil((this.Jmax + this.L) / this.DEC) + 4);
     this.r = 1; this.wet = 1; this.dry = 0; this.gw = 1; this.gd = 0;
     this.chan = -1; this.live = 0; this.lv = [0, 0]; this.lean = 0;
+    this.hold = 0;                                      // how loud the bass has been lately, falling slowly (20 dB in about 30 s)
+    this.holdFall = Math.pow(0.01, 128 / (30 * sr));
     this.p = -1; this.q = 0; this.f = -1;
     this.T = this.Jmin; this.nextT = 0;                 // the vibration length now coming in, and when to measure it again
     this.Lc = this.L;                                   // this crossfade's length
@@ -245,8 +247,11 @@ class Shifter extends AudioWorkletProcessor {
     }
     if (this.chan >= 0 && this.chan < nch) this.live = this.chan;
     else if (nch > 1){
+      // only to an input that is being played: louder than this one, and near
+      // how loud the bass has been, so an unused input's hiss never takes over
       const o = 1 - this.live;
-      if (this.lv[o] > 1e-7 && this.lv[o] > 4 * this.lv[this.live]){ if (++this.lean > 40){ this.live = o; this.lean = 0; } }
+      this.hold = Math.max(this.lv[this.live], this.hold * this.holdFall);
+      if (this.lv[o] > 3e-6 && this.lv[o] > 4 * this.lv[this.live] && this.lv[o] > 0.1 * this.hold){ if (++this.lean > 40){ this.live = o; this.lean = 0; this.hold = this.lv[o]; } }
       else this.lean = 0;
     } else this.live = 0;
     const src = nch ? inp[Math.min(this.live, nch - 1)] : null;
@@ -329,7 +334,11 @@ class Shifter extends AudioWorkletProcessor {
       }
       this.gw += (this.wet - this.gw) * 0.002;
       this.gd += (this.dry - this.gd) * 0.002;
-      out[i] = this.gw * v + this.gd * (src ? src[i] : 0);
+      let o = this.gw * v + this.gd * (src ? src[i] : 0);
+      // turned up past the top: rounded off gently instead of clipped hard
+      const ao = Math.abs(o);
+      if (ao > 0.7) o = Math.sign(o) * (0.7 + 0.3 * Math.tanh((ao - 0.7) / 0.3));
+      out[i] = o;
       this.dSum += d; this.dN++;
     }
 
@@ -401,12 +410,13 @@ document.addEventListener("keydown", e => {
 /* ---------- volume ---------- */
 
 function mixLevels(){
-  const g = Math.pow(+$("#vol").value / 100, 2);            // even along the slider
+  const g = 4 * Math.pow(+$("#vol").value / 100, 2);        // even along the slider; halfway is as loud as it comes in, the top 4× (+12 dB)
   return { wet: g, dry: g * Math.pow(+$("#dry").value / 100, 2) };
 }
 function mix(){
   const vol = +$("#vol").value, dry = +$("#dry").value;
-  $("#volV").textContent = vol; $("#dryV").textContent = dry;
+  const db = vol ? Math.round(20 * Math.log10(4 * Math.pow(vol / 100, 2))) : null;
+  $("#volV").textContent = db === null ? "off" : (db > 0 ? "+" : db < 0 ? "−" : "") + Math.abs(db) + " dB"; $("#dryV").textContent = dry;
   localStorage.setItem(K.vol, vol); localStorage.setItem(K.dry, dry);
   if (run) run.node.port.postMessage(mixLevels());
 }
@@ -423,7 +433,40 @@ const IFACE = /evo|audient|focusrite|scarlett|motu|presonus|steinberg|universal 
 const BUILT_IN = /built-in|macbook|imac|internal|ingebouwd|interne/i;
 const BLUETOOTH = /airpods|bluetooth|buds|beats|bose|jabra|wh-1000|wf-1000|powerbeats|sennheiser momentum/i;
 
-if (!("setSinkId" in AudioContext.prototype)) $("#outRow").hidden = true;
+const CAN_SINK = "setSinkId" in AudioContext.prototype;
+if (!CAN_SINK){
+  $("#outDev").disabled = true;
+  $("#outDev").innerHTML = `<option value="">The Mac's sound output (pick it in System Settings › Sound)</option>`;
+  $("#outDev").title = "This browser cannot send sound to a chosen output. Use Chrome or Edge, or make the audio interface the Mac's sound output.";
+}
+
+// Both lists, from what the browser tells. Names only come once it may listen.
+function fillDevices(all){
+  const ins = all.filter(d => d.kind === "audioinput"), outs = all.filter(d => d.kind === "audiooutput");
+  if (!ins.some(d => d.label)) return false;
+  const inWas = $("#inDev").value || (run && run.stream.getAudioTracks()[0].getSettings().deviceId) || localStorage.getItem(K.input) || "";
+  $("#inDev").innerHTML = ins.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || "Input " + (i + 1))}</option>`).join("");
+  if (ins.some(d => d.deviceId === inWas)) $("#inDev").value = inWas;
+  else {
+    const iface = ins.find(d => IFACE.test(d.label) && d.deviceId !== "default");
+    if (iface) $("#inDev").value = iface.deviceId;
+  }
+  if (CAN_SINK){
+    const outWas = $("#outDev").value || localStorage.getItem(K.out) || "";
+    $("#outDev").innerHTML = `<option value="">This computer's output</option>` +
+      outs.filter(d => d.deviceId !== "default").map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || "Output " + (i + 1))}</option>`).join("");
+    $("#outDev").value = outs.some(d => d.deviceId === outWas) ? outWas : "";
+  }
+  btCheck(outs);
+  return true;
+}
+async function refreshDevices(){
+  try { fillDevices(await navigator.mediaDevices.enumerateDevices()); } catch(e){}
+}
+if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices){
+  refreshDevices();
+  navigator.mediaDevices.addEventListener("devicechange", refreshDevices);
+}
 
 function stop(){
   if (!run) return;
@@ -477,7 +520,8 @@ async function start(){
   const ins = all.filter(d => d.kind === "audioinput"), outs = all.filter(d => d.kind === "audiooutput");
   const track = stream.getAudioTracks()[0], set = track.getSettings();
   const cur = set.deviceId || "";
-  $("#inDev").innerHTML = ins.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || "Input " + (i + 1))}</option>`).join("");
+  $("#inDev").value = "";
+  fillDevices(all);
   $("#inDev").value = cur;
   if (want) localStorage.setItem(K.input, cur);
   const inLabel = (ins.find(d => d.deviceId === cur) || ins.find(d => d.deviceId === "default") || {}).label || "";
@@ -487,9 +531,7 @@ async function start(){
     return;
   }
 
-  $("#outDev").innerHTML = `<option value="">This computer's output</option>` +
-    outs.filter(d => d.deviceId !== "default").map(d => `<option value="${esc(d.deviceId)}">${esc(d.label)}</option>`).join("");
-  if (outId && outs.some(d => d.deviceId === outId)){
+  if (CAN_SINK && outId && outs.some(d => d.deviceId === outId)){
     $("#outDev").value = outId;
     try { await ctx.setSinkId(outId); } catch(e){ $("#outDev").value = ""; }
   } else $("#outDev").value = "";

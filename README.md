@@ -2,7 +2,16 @@
 
 A single HTML page: play the bass through an audio interface (Audient EVO 4) and hear it in the
 headphones moved up or down by a number of semitones. The point: play songs in a new singer's key
-with the fingering you already know. Open `live-transpose.html` in Chrome or Edge and press Start.
+with the fingering you already know. Serve the folder and open the page in Chrome or Edge, then press Start:
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1   # in this folder
+```
+
+Then open http://127.0.0.1:8765/live-transpose.html. Opened as a `file://` page it works too, but Chrome forgets the
+microphone permission there, so device names (and so the EVO 4 in the Output list) only show after Start. From
+`127.0.0.1` the permission sticks and both lists fill when the page opens. Use `127.0.0.1`, not `localhost`, if
+another server already holds the port on IPv6.
 
 Split off from Threeline (the bass notation editor, `~/Software/Bass notation`) on 1 Dec 2026. It shares
 the device-picking and YIN pitch code with Threeline's Listen panel, but nothing else.
@@ -11,7 +20,11 @@ the device-picking and YIN pitch code with Threeline's Listen panel, but nothing
 
 - Wired headphones in the EVO 4. Bluetooth adds about 200 ms, which is too late to play along; the page warns about it.
 - **EVO 4 direct monitoring off** (monitor mix turned fully to playback), or you hear the unshifted bass on top.
-- On the page, set Output to the EVO 4 (Chrome's `setSinkId`), or make the EVO 4 the Mac's sound output.
+- On the page, set Output to the EVO 4 (Chrome's `setSinkId`), or make the EVO 4 the Mac's sound output. Safari and Firefox
+  cannot pick an output: there the row is greyed out and the Mac's output is used. With DevTools' device toolbar on, Chrome
+  says it is a phone; that changes nothing on the page, but it misleads when reading `navigator.userAgent`.
+- Set the EVO 4 input gain so the page's Level meter reaches about two thirds on the hardest notes. Turn the unused input down.
+- Laptop speakers cannot play a bass's fundamental: it sounds thin and noisy there. Judge it on headphones.
 - The computer's built-in microphone is refused, because it howls through the speakers.
 
 ## How it shifts
@@ -30,6 +43,11 @@ fails from `file://`) runs a pitch-synchronous delay-line shifter:
 - Plucks are detected from bursts of high-frequency energy, with a 25 ms refractory. Going up, if the next forced jump would
   replay a pluck that hasn't been read yet, it jumps early (with a shorter crossfade). A jump right after a pluck lands after the click where possible.
 - Formants move with the pitch, like a pitch pedal. That's fine for bass at a few semitones.
+- With two input channels it follows the one being played. It switches only when the other is louder by 4× for about 0.1 s,
+  above about −55 dBFS, and within 10 dB of how loud the bass has been lately (a hold falling 20 dB in 30 s). Without the
+  last two, an unused input's hiss took over in every pause and the start of each note was lost.
+- Volume runs from off to 4× (+12 dB), halfway being as loud as it comes in; past 0.7 the output is rounded off with a tanh
+  instead of clipping.
 
 Tried and dropped: holding back downward jumps until a pluck has passed (it let the delay grow to over 100 ms), and
 resyncing the head to each pluck (it broke the pitch going up).
@@ -41,6 +59,8 @@ resyncing the head to each pluck (it broke the pitch going up).
 - Shifting delay averages 7–12 ms, up to about 30 ms on the lowest notes. Plucks are heard within about 8 ms, sometimes up to about 19 ms.
   The audio interface's own in/out delay comes on top; the page shows it.
 - About 2% CPU.
+- Noise added by the shifter on clean decaying notes: 42–57 dB below the note (partly the fit not following the decay
+  across a jump); at 0 semitones none, the output is the input.
 - **Known weakness:** shifting up by 6 or more semitones, a pluck is sometimes heard twice; an octave up, on most plucks.
   Within ±5 semitones this wasn't seen.
 
