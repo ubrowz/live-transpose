@@ -49,6 +49,10 @@ Drawn like a piece of hardware, at 1164 px and scaled to fit the window; below 7
 
 - **SHIFT**: a knob with 25 click positions, −12…+12. Drag up or down, scroll, arrow keys, double-click for 0; or −, AS PLAYED, +.
 - **Display**: the shift, its interval, the keys (song → sung), the note played and the note heard, and the delay (hover it for in/out vs shifting).
+- **TUNE line** on the display: how far the played note is from the nearest note, −50…+50 cents (5 a light), green
+  within ±3 cents. It reads the instrument as played, before the shift, so an E string shows as E whatever the shift.
+  The shown value is the middle of the last five readings of that note. On clean test notes from B0 up the detection is
+  within 0.2 cents; real strings wander a little more while they ring.
 - **Key keyboard**: one octave. With SING IT IN, a tap sets the key it is sung in (the nearer way, down for a tritone);
   with SONG IS IN, it sets the song's key and keeps the shift.
 - **LEVEL** (off … +12 dB) and **DRY** (the unshifted sound mixed in), knobs with a ring of lights.
