@@ -1,4 +1,9 @@
-# Tunewarp
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="icons/wordmark-dark.svg">
+    <img src="icons/wordmark-light.svg" alt="Tunewarp" height="56">
+  </picture>
+</h1>
 
 A single HTML page: play the bass through an audio interface (Audient EVO 4) and hear it in the
 headphones moved up or down by a number of semitones. The point: play songs in a new singer's key
