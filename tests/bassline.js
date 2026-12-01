@@ -53,7 +53,7 @@
     const buf = ctx.createBuffer(2, input.length, SR);
     buf.getChannelData(0).set(input);
     const s = ctx.createBufferSource(); s.buffer = buf;
-    const node = new AudioWorkletNode(ctx, "threeline-shifter", { numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [1, 1],
+    const node = new AudioWorkletNode(ctx, "tunewarp-shifter", { numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [1, 1],
       channelCount: 2, channelCountMode: "explicit", channelInterpretation: "discrete", processorOptions: { semis } });
     const delays = [];
     node.port.onmessage = e => delays.push(e.data.delay);

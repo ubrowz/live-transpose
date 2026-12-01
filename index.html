@@ -1,6 +1,1016 @@
 <!DOCTYPE html>
+<!--
+  Tunewarp: play a song in another key with the fingering you know.
+  https://github.com/ubrowz/tunewarp (split off from https://github.com/ubrowz/threeline)
+
+  Copyright (c) 2026 Joep Rous. Released under the MIT licence: use it,
+  change it, pass it on, sell it — just keep this notice with it.
+  Full text: https://github.com/ubrowz/tunewarp/blob/main/LICENSE
+-->
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live transpose</title>
-<meta http-equiv="refresh" content="0; url=live-transpose.html">
-<p><a href="live-transpose.html">Live transpose</a></p>
+<meta name="theme-color" content="#141518">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Tunewarp — pitch shifter</title>
+<style>
+  :root{
+    --room:#141517; --metal-1:#34363a; --metal-2:#2a2b2f; --metal-3:#232428;
+    --well:#121315; --edge:#45484e; --print:#9ea3ab; --print-2:#c9cdd3; --white:#e7e9ec;
+    --accent:#ff8a1f; --amber:#ffb547; --amber-dim:#c98a35; --amber-hi:#ffcf8a;
+    --led-g:#8ef07a; --led-a:#ffb02e; --led-r:#ff4d3d;
+    --led-g-off:#1e2f1c; --led-a-off:#3a2d14; --led-r-off:#3a1a17;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--room)}
+  body{color:var(--print-2);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding:16px 16px 40px}
+  button,select{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+
+  /* the unit is drawn at 1164 px wide and scaled to the window (see fit()) */
+  .stage{margin:0 auto}
+  .unit{
+    position:relative;width:1164px;transform-origin:0 0;
+    border-radius:16px;padding:26px 34px 18px;
+    background:linear-gradient(180deg,var(--metal-1) 0%,var(--metal-2) 55%,var(--metal-3) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -2px 0 rgba(0,0,0,.5),0 20px 50px rgba(0,0,0,.55);
+    display:flex;flex-direction:column;gap:22px;
+  }
+  .screw{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#8d9198,#3b3d42);box-shadow:0 1px 1px rgba(0,0,0,.6)}
+  .screw::after{content:"";position:absolute;left:2px;right:2px;top:5px;height:2px;background:#2a2b2f;transform:rotate(35deg)}
+  .screw.tl{left:12px;top:12px}.screw.tr{right:12px;top:12px}.screw.bl{left:12px;bottom:12px}.screw.br{right:12px;bottom:12px}
+  .print{font-size:11px;letter-spacing:.2em;color:var(--print);text-transform:uppercase}
+  .print.w{color:var(--white);font-weight:600}
+
+  /* top strip */
+  .top{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+  .brand h1{margin:0;font-weight:700;font-size:22px;letter-spacing:.18em;color:#eef0f3}
+  .brand .print{letter-spacing:.28em;margin-top:2px}
+  .routing{flex:1;display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+  .dev{display:flex;align-items:center;gap:10px;min-width:0}
+  .dev .box{position:relative;display:flex;align-items:center;height:36px;border-radius:8px;border:1px solid var(--edge);background:#1c1d20;box-shadow:inset 0 1px 3px rgba(0,0,0,.6);min-width:0}
+  .dev .led{position:absolute;left:12px;width:7px;height:7px;border-radius:50%;background:#3b3d42;pointer-events:none}
+  .dev .led.on{background:var(--led-g);box-shadow:0 0 6px var(--led-g)}
+  .dev select{appearance:none;-webkit-appearance:none;border:0;background:transparent;height:34px;padding:0 30px 0 28px;max-width:230px;
+    font:13px var(--mono);color:var(--white);cursor:pointer;text-overflow:ellipsis}
+  .dev select:disabled{color:var(--print);cursor:default}
+  .dev .box::after{content:"";position:absolute;right:12px;top:14px;width:6px;height:6px;border-right:1.5px solid var(--print);border-bottom:1.5px solid var(--print);transform:rotate(45deg);pointer-events:none}
+  .dev select option{background:#1c1d20;color:var(--white)}
+  .power{display:flex;align-items:center;gap:12px;height:48px;padding:0 18px 0 8px;border-radius:26px;border:1px solid #4a4d53;cursor:pointer;
+    background:linear-gradient(180deg,#3a3c41,#26272b);box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+  .power:active{transform:translateY(1px)}
+  .power .ring{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#1a1b1e;box-shadow:0 0 0 2px #6a6d73;transition:box-shadow .2s}
+  .power svg path{stroke:#6a6d73;transition:stroke .2s}
+  .power[aria-pressed="true"] .ring{box-shadow:0 0 0 2px var(--accent),0 0 14px rgba(255,138,31,.55)}
+  .power[aria-pressed="true"] svg path{stroke:var(--accent)}
+  .power .ptxt{font-size:12px;font-weight:600;letter-spacing:.22em;color:var(--white);min-width:44px;text-align:left}
+
+  /* body */
+  .body{display:flex;gap:22px;align-items:stretch}
+  .meterCol{width:54px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .meter{flex:1;min-height:200px;width:34px;padding:6px;border-radius:8px;background:var(--well);
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.06);display:flex;flex-direction:column-reverse;gap:4px}
+  .meter i{flex:1;border-radius:2px;background:var(--led-g-off)}
+  .meter i.a{background:var(--led-a-off)} .meter i.r{background:var(--led-r-off)}
+  .meter i.on{background:var(--led-g);box-shadow:0 0 8px rgba(142,240,122,.6)}
+  .meter i.a.on{background:var(--led-a);box-shadow:0 0 8px rgba(255,176,46,.6)}
+  .meter i.r.on{background:var(--led-r);box-shadow:0 0 8px rgba(255,77,61,.6)}
+  .clip{width:12px;height:12px;border-radius:50%;background:var(--led-r-off);box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+  .clip.on{background:var(--led-r);box-shadow:0 0 10px var(--led-r)}
+
+  .center{width:460px;flex:0 0 auto;display:flex;flex-direction:column;gap:18px}
+  .lcd{border-radius:12px;padding:10px;background:#0d0e10;box-shadow:inset 0 2px 6px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.07)}
+  .glass{position:relative;height:242px;border-radius:6px;padding:18px 22px;overflow:hidden;display:flex;flex-direction:column;
+    background:radial-gradient(ellipse at 50% 30%,#241a0c 0%,#140f08 70%);font-family:var(--mono);color:var(--amber);text-shadow:0 0 10px rgba(255,170,60,.45)}
+  .glass::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0,rgba(0,0,0,.16) 1px,transparent 1px,transparent 3px)}
+  .glass .lab{font-size:11px;letter-spacing:.2em;color:var(--amber-dim)}
+  .glass .row1{display:flex;justify-content:space-between}
+  .glass .big{display:flex;align-items:flex-end;gap:22px}
+  #amt{font-size:92px;font-weight:800;line-height:1;letter-spacing:-.04em;min-width:190px;font-variant-numeric:tabular-nums}
+  .glass .side{display:flex;flex-direction:column;gap:6px;padding-bottom:14px}
+  #amtName{font-size:14px;letter-spacing:.08em;color:var(--amber-hi);text-transform:uppercase}
+  .glass .keyline{font-size:26px;font-weight:600}
+  .glass .arr{color:var(--amber-dim)}
+  .glass .rule{height:1px;background:rgba(255,181,71,.22);margin:auto 0 12px}
+  .glass .row3{display:flex;justify-content:space-between;align-items:baseline}
+  .glass .row3 b{font-size:22px}
+  .glass.idle #nPlay,.glass.idle #nSound,.glass.idle #cents{color:var(--amber-dim);text-shadow:none}
+  /* how far the played note is off: −50…+50 cents, 5 a light */
+  .tune{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .tune .bar{flex:1;display:flex;align-items:center;gap:3px;height:16px}
+  .tune .bar i{flex:1;height:8px;border-radius:2px;background:#3a2a12}
+  .tune .bar i.mid{height:16px;background:var(--led-g-off)}
+  .tune .bar i.on{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+  .tune .bar i.mid.on{background:var(--led-g);box-shadow:0 0 10px var(--led-g)}
+  #cents{min-width:78px;text-align:right;font-size:18px;font-variant-numeric:tabular-nums}
+  .tune.ok #cents{color:var(--led-g);text-shadow:0 0 10px rgba(142,240,122,.5)}
+
+  .keyhead{display:flex;align-items:center;justify-content:space-between}
+  .seg{display:flex;padding:3px;border-radius:8px;background:#17181b;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
+  .seg button{height:30px;padding:0 14px;border:0;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;letter-spacing:.16em;background:transparent;color:var(--print)}
+  .seg button[aria-pressed="true"]{background:#3d4046;color:#fff}
+  .piano{position:relative;height:128px;border-radius:8px;padding:6px;background:var(--well);box-shadow:inset 0 2px 4px rgba(0,0,0,.8)}
+  .piano .in{position:relative;height:100%}
+  .piano button{position:absolute;top:0;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-weight:600}
+  .piano .w{width:calc(100% / 7 - 4px);height:100%;border-radius:0 0 6px 6px;background:#eceef1;color:#1b1c1f;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);padding-bottom:10px;gap:4px;font-size:14px}
+  .piano .b{width:38px;height:62%;border-radius:0 0 5px 5px;background:#1b1c1f;color:var(--white);box-shadow:0 3px 4px rgba(0,0,0,.6);padding-bottom:7px;gap:2px;font-size:11px;z-index:1}
+  .piano .w.from{background:#d0d4da}.piano .b.from{background:#55585e}
+  .piano button.to{background:var(--accent);color:#1b1c1f}
+  .piano button:active{filter:brightness(.92)}
+  .piano .tag{font-size:9px;font-weight:700;letter-spacing:.12em;color:#5b5f66;min-height:11px}
+  .piano .b .tag{font-size:8px;color:var(--print-2)}
+  .piano button.to .tag{color:#1b1c1f}
+
+  /* knobs */
+  .shiftCol{width:300px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .dial{position:relative;width:300px;height:300px}
+  .dial .tick{position:absolute;width:3px;border-radius:2px;background:#5a5d63;transform:translate(-50%,-50%) rotate(var(--a))}
+  .dial .tick.major{background:#8d9198}
+  .dial .tick.on{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  .dial .num{position:absolute;width:34px;margin:-8px 0 0 -17px;text-align:center;font:600 12px var(--mono);color:#b7bcc4}
+  .dial .num.on{color:var(--accent)}
+  .knob{position:absolute;border-radius:50%;cursor:ns-resize;touch-action:none;outline-offset:6px}
+  .knob svg{display:block;overflow:visible}
+  .knob .rot{transition:transform .06s linear}
+  #shiftKnob{left:60px;top:60px;width:180px;height:180px}
+  .nudge{display:flex;align-items:center;gap:10px}
+  .hw{height:36px;border-radius:8px;border:1px solid #4a4d53;background:linear-gradient(180deg,#3a3c41,#26272b);cursor:pointer;color:var(--white);box-shadow:0 1px 2px rgba(0,0,0,.4)}
+  .hw:active{transform:translateY(1px)}
+  .hw:disabled{opacity:.4;cursor:default;transform:none}
+  .hw.sq{width:44px;font-size:18px}
+  .hw.txt{padding:0 14px;font-size:11px;font-weight:600;letter-spacing:.18em}
+  .hint{font-size:11px;color:var(--print);margin-top:4px}
+
+  .smallCol{width:140px;flex:0 0 auto;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:4px 0 10px;gap:16px}
+  .sk{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .sk .well{position:relative;width:140px;height:140px}
+  .sk .dot{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#3b3d42}
+  .sk .dot.on{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+  .sk .knob{left:24px;top:24px;width:92px;height:92px}
+  .sk .val{font:13px var(--mono);color:var(--white)}
+
+  /* status strip */
+  .status{display:flex;align-items:center;gap:14px;min-height:34px;padding:8px 14px;border-radius:8px;background:#0d0e10;box-shadow:inset 0 1px 3px rgba(0,0,0,.8);font:12px var(--mono);color:var(--amber-dim)}
+  #msg.warn,.status .bt{color:#ff8a6a}
+  .status .bt{margin-left:auto}
+  .reqs b{color:#ff8a6a;font-weight:600;display:block}
+  .reqs b[hidden]{display:none}
+  .reqs a{color:inherit}
+
+  .help{max-width:1164px;margin:18px auto 0;color:var(--print);font-size:13px;text-align:center}
+  .help p{margin:4px 0}
+  kbd{font:12px var(--mono);border:1px solid var(--edge);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#1c1d20;color:var(--white)}
+
+  /* a narrow window: no scaling, the parts stack */
+  @media (max-width:759px){
+    body{padding:8px 8px 32px}
+    .unit{width:100%;padding:22px 16px 16px}
+    .body{flex-wrap:wrap;justify-content:center;gap:18px 20px}
+    .center{width:100%;order:-1}
+    .glass{height:auto;min-height:200px}
+    #amt{font-size:84px;min-width:130px}
+    .meter{min-height:180px}
+    .smallCol{flex-direction:row;width:auto;padding:0}
+    .top{gap:14px}
+    .routing{flex:1 1 100%;order:3;flex-direction:column;align-items:stretch}
+    .dev label{width:34px}
+    .dev .box{flex:1}
+    .dev select{max-width:none;width:100%}
+    .meterCol{width:100%;flex-direction:row;gap:10px}
+    .meterCol > .print:first-child{width:34px}
+    .meter{flex:1;min-height:0;height:22px;width:auto;flex-direction:row;gap:3px;padding:5px}
+    .glass .row3{flex-wrap:wrap;gap:6px 18px}
+    .glass .row3 b{font-size:19px}
+    .seg button{padding:0 10px;letter-spacing:.1em}
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+<div class="unit" id="unit">
+  <i class="screw tl" aria-hidden="true"></i><i class="screw tr" aria-hidden="true"></i><i class="screw bl" aria-hidden="true"></i><i class="screw br" aria-hidden="true"></i>
+
+  <header class="top">
+    <div class="brand"><h1>TUNEWARP</h1><div class="print">Pitch shifter · ±12 semitones</div></div>
+    <div class="routing">
+      <div class="dev"><label class="print" for="inDev">In</label><span class="box"><span class="led" id="inLed"></span><select id="inDev"><option value="">Audio interface (picked on Start)</option></select></span></div>
+      <div class="dev" id="outRow"><label class="print" for="outDev">Out</label><span class="box"><span class="led" id="outLed"></span><select id="outDev"><option value="">This computer's output</option></select></span></div>
+    </div>
+    <button class="power" id="go" aria-pressed="false" title="Start or stop (Space)">
+      <span class="ring"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v6M4.4 3.8a5.5 5.5 0 1 0 7.2 0" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+      <span class="ptxt" id="goTxt">START</span>
+    </button>
+  </header>
+
+  <div class="body">
+    <div class="meterCol">
+      <div class="print">In</div>
+      <div class="meter" id="mIn" role="meter" aria-label="Input level" aria-valuemin="-48" aria-valuemax="0" aria-valuenow="-48"></div>
+      <i class="clip" id="clipIn" title="The input is overloading: turn the gain down on the interface"></i>
+      <div class="print" style="font-size:10px">Clip</div>
+    </div>
+
+    <div class="center">
+      <div class="lcd"><div class="glass idle" id="glass">
+        <div class="row1 lab"><span>SHIFT</span><span id="lcdStatus">STANDBY</span></div>
+        <div class="big">
+          <div id="amt" aria-live="polite">0</div>
+          <div class="side">
+            <div id="amtName">as played</div>
+            <div class="keyline"><span id="kFrom">E</span> <span class="arr">→</span> <span id="kTo">E</span></div>
+          </div>
+        </div>
+        <div class="rule"></div>
+        <div class="row3">
+          <span><span class="lab">YOU PLAY </span><b id="nPlay">–</b><span class="arr"> → </span><span class="lab">SOUNDS </span><b id="nSound">–</b></span>
+          <span><span class="lab">DELAY </span><b id="delay">–</b></span>
+        </div>
+        <div class="tune" id="tune" title="How far the note you play is from the nearest note, in cents (a hundredth of a semitone)">
+          <span class="lab">TUNE ♭</span>
+          <div class="bar" id="tuneBar" role="meter" aria-label="How far the played note is off, in cents" aria-valuemin="-50" aria-valuemax="50" aria-valuenow="0"></div>
+          <span class="lab">♯</span><b id="cents">–</b>
+        </div>
+      </div></div>
+
+      <div class="keyhead">
+        <div class="print">Key · tap to set</div>
+        <div class="seg" role="group" aria-label="What a tap on a key sets">
+          <button id="modeFrom" aria-pressed="false">SONG IS IN</button>
+          <button id="modeTo" aria-pressed="true">SING IT IN</button>
+        </div>
+      </div>
+      <div class="piano"><div class="in" id="piano"></div></div>
+    </div>
+
+    <div class="shiftCol">
+      <div class="print w" style="font-size:12px;letter-spacing:.3em">Shift</div>
+      <div class="dial" id="dial">
+        <div class="knob" id="shiftKnob" role="slider" tabindex="0" aria-label="Shift in semitones" aria-valuemin="-12" aria-valuemax="12" aria-valuenow="0">
+          <svg width="180" height="180" viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <radialGradient id="capBig" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#f4f5f7"/><stop offset=".55" stop-color="#b9bdc3"/><stop offset="1" stop-color="#7d8188"/></radialGradient>
+              <radialGradient id="skirtBig" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#3a3c41"/><stop offset="1" stop-color="#141517"/></radialGradient>
+            </defs>
+            <circle cx="50" cy="53" r="49" fill="rgba(0,0,0,.45)"/>
+            <circle cx="50" cy="50" r="48" fill="url(#skirtBig)"/>
+            <g class="rot" style="transform-origin:50px 50px"><circle cx="50" cy="50" r="45.5" fill="none" stroke="#4b4e54" stroke-width="3.4" stroke-dasharray="1.4 1.6"/></g>
+            <circle cx="50" cy="50" r="37" fill="url(#capBig)"/>
+            <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(255,255,255,.35)" stroke-width=".6"/>
+            <g class="rot" style="transform-origin:50px 50px"><line x1="50" y1="6" x2="50" y2="24" stroke="#ff8a1f" stroke-width="3.2" stroke-linecap="round"/><circle cx="50" cy="19" r="2.2" fill="#2a2b2f"/></g>
+          </svg>
+        </div>
+      </div>
+      <div class="nudge">
+        <button class="hw sq" id="down" aria-label="A semitone lower" title="A semitone lower (←)">−</button>
+        <button class="hw txt" id="zero" title="Back to as played (0)">AS PLAYED</button>
+        <button class="hw sq" id="up" aria-label="A semitone higher" title="A semitone higher (→)">+</button>
+      </div>
+      <div class="hint">drag, scroll or ← → · double-click for 0</div>
+    </div>
+
+    <div class="smallCol">
+      <div class="sk">
+        <div class="print w">Level</div>
+        <div class="well" id="volWell">
+          <div class="knob" id="volKnob" role="slider" tabindex="0" aria-label="Level" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+        <div class="val" id="volV"></div>
+      </div>
+      <div class="sk">
+        <div class="print w" title="The instrument as you play it, mixed in: handy to check the fingering">Dry</div>
+        <div class="well" id="dryWell">
+          <div class="knob" id="dryKnob" role="slider" tabindex="0" aria-label="Unshifted sound mixed in" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+        <div class="val" id="dryV"></div>
+      </div>
+    </div>
+
+    <div class="meterCol">
+      <div class="print">Out</div>
+      <div class="meter" id="mOut" role="meter" aria-label="Output level" aria-valuemin="-48" aria-valuemax="0" aria-valuenow="-48"></div>
+      <i class="clip" id="clipOut" title="The output is being rounded off: turn the level down"></i>
+      <div class="print" style="font-size:10px">Clip</div>
+    </div>
+  </div>
+
+  <div class="status" role="status"><span id="msg">Press Start, or Space.</span><span class="bt" id="btWarn" hidden>Bluetooth is about 0.2 s behind: too late to play along. Use wired headphones in the interface.</span></div>
+</div>
+</div>
+<div class="help">
+  <p class="reqs"><b id="reqsWarn" hidden>This browser cannot choose an output, and the shifter is untested here.</b>
+    Needs Chrome or Edge on a computer, an audio interface with an instrument input (such as the Audient EVO 4) and wired
+    headphones. Tested only on a Mac with Chrome and an EVO 4. <a href="https://github.com/ubrowz/tunewarp#readme" target="_blank" rel="noopener">Set-up and notes</a></p>
+  <p>Keys: <kbd>←</kbd> <kbd>→</kbd> a semitone, <kbd>0</kbd> as played, <kbd>Space</kbd> start or stop.</p>
+  <p>For the shortest delay, use wired headphones in the audio interface. The lowest notes take the longest to shift: they need one vibration to be heard first, and a bass's low E vibration lasts 24 ms. Nothing is recorded or sent anywhere.</p>
+</div>
+
+<!-- The shifter runs on the browser's audio thread, in blocks of 128 samples. -->
+<script type="text/plain" id="shifterSrc">
+/* A pitch-synchronous delay-line shifter.
+
+   The input goes into a long ring buffer. A read head moves through it at the
+   pitch ratio r: faster than real time to go up, slower to go down. Read
+   faster, it catches up with the incoming sound; read slower, it falls behind.
+   Before that happens it jumps, and crossfades to a second head at the new
+   place. The jump is a whole number of the note's vibrations, so both heads
+   read the same part of the waveform and the crossfade is not heard. The jump
+   length comes from comparing the sound near the two places (a correlation on
+   a low-rate copy, then refined at the full rate), so no separate pitch reading
+   is needed and chords still find a decent match.
+
+   The delay is what the head is behind the input: going up it runs from a few
+   samples to one jump; going down the same, the other way. One jump is one
+   vibration of the note, or a few short ones: about 24 ms on a low E, a few
+   ms high up the neck. On average, half that. */
+class Shifter extends AudioWorkletProcessor {
+  constructor(opts){
+    super();
+    const sr = sampleRate;
+    this.N = 1 << 17; this.M = this.N - 1;
+    this.x = new Float32Array(this.N); this.w = 0;
+    this.DEC = sr > 64000 ? 8 : 4;                     // the search works at about 11–12 kHz
+    this.ND = 1 << 15; this.MD = this.ND - 1;
+    this.y = new Float32Array(this.ND); this.wd = 0;
+    // two cascaded low-passes before the low-rate copy
+    const fc = 1500, Q = Math.SQRT1_2, w0 = 2 * Math.PI * fc / sr, al = Math.sin(w0) / (2 * Q), cs = Math.cos(w0);
+    const a0 = 1 + al;
+    this.bq = { b0: (1 - cs) / 2 / a0, b1: (1 - cs) / a0, b2: (1 - cs) / 2 / a0, a1: -2 * cs / a0, a2: (1 - al) / a0 };
+    this.z = [0, 0, 0, 0, 0, 0, 0, 0];
+    this.DMIN = 4;                                      // cubic interpolation needs two samples ahead
+    this.L = Math.round(0.006 * sr);                    // crossfade
+    this.Jmin = Math.round(0.0014 * sr);                // up to about 700 Hz
+    this.Jmax = Math.round(0.040 * sr);                 // down to 25 Hz: a 5-string's B, tuned down
+    this.NW = Math.round(0.010 * sr / this.DEC);        // comparison window, low rate: at least this,
+    this.NWmax = Math.round(0.056 * sr / this.DEC);     // and 1.3 times the jump, so a whole vibration is compared
+    this.RW = Math.round(0.006 * sr);                   // refinement window, full rate
+    this.cs = new Float32Array(Math.ceil((this.Jmax + this.L) / this.DEC) + 4);
+    this.r = 1; this.wet = 1; this.dry = 0; this.gw = 1; this.gd = 0;
+    this.chan = -1; this.live = 0; this.lv = [0, 0]; this.lean = 0;
+    this.hold = 0;                                      // how loud the bass has been lately, falling slowly (20 dB in about 30 s)
+    this.holdFall = Math.pow(0.01, 128 / (30 * sr));
+    this.p = -1; this.q = 0; this.f = -1;
+    this.T = this.Jmin; this.nextT = 0;                 // the vibration length now coming in, and when to measure it again
+    this.Lc = this.L;                                   // this crossfade's length
+    this.pv = 0; this.hfAcc = 0; this.hfAvg = 0; this.A = -1e9;   // the last pluck: where it starts in the buffer
+    this.C = Math.round(0.004 * sr);                    // how long a pluck's click lasts
+    this.dSum = 0; this.dN = 0; this.peak = 0; this.tell = 0;
+    this.opk = 0; this.over = false;                     // the output's peak, and whether it was rounded off hard
+    this.set = m => {
+      if (m.semis !== undefined) this.r = Math.pow(2, m.semis / 12);
+      if (m.wet !== undefined) this.wet = m.wet;
+      if (m.dry !== undefined) this.dry = m.dry;
+      if (m.chan !== undefined) this.chan = m.chan;
+    };
+    this.set((opts && opts.processorOptions) || {});
+    this.gw = this.wet; this.gd = this.dry;
+    this.port.onmessage = e => this.set(e.data);
+  }
+
+  read(p){
+    const x = this.x, M = this.M, i = Math.floor(p), t = p - i;
+    const xm = x[(i - 1) & M], x0 = x[i & M], x1 = x[(i + 1) & M], x2 = x[(i + 2) & M];
+    const c1 = 0.5 * (x1 - xm), c2 = xm - 2.5 * x0 + 2 * x1 - 0.5 * x2, c3 = 0.5 * (x2 - xm) + 1.5 * (x0 - x1);
+    return ((c3 * t + c2) * t + c1) * t + x0;
+  }
+
+  // The best jump from head p in direction dir (−1 back, +1 ahead), at most maxJ.
+  // With need > 0 it gives up (null) unless a match at least that good is found.
+  search(dir, p, minJ, maxJ, need){
+    const y = this.y, MD = this.MD, D = this.DEC, cs = this.cs;
+    const pd = Math.floor(p / D);
+    let jLo = Math.ceil(minJ / D), jHi = Math.min(Math.floor(maxJ / D), cs.length - 2);
+    if (dir > 0) jHi = Math.min(jHi, this.wd - pd - 1);
+    if (jHi < jLo) return need > 0 ? null : { J: Math.max(minJ, Math.min(this.Jmin, maxJ)), c: 0 };
+    // the energy of the window before p, for every length, from the far end in
+    const NWmax = this.NWmax, ea = this.ea || (this.ea = new Float64Array(NWmax + 1));
+    ea[0] = 0;
+    for (let k = 1; k <= NWmax; k++){ const v = y[(pd - k) & MD]; ea[k] = ea[k - 1] + v * v; }
+    if (ea[this.NW] < 1e-9 * this.NW) return { J: Math.max(minJ, this.Jmin), c: 1 };   // silence: the shortest jump will do
+    let best = -2;
+    for (let j = jLo; j <= jHi; j++){
+      const o = dir * j, nw = Math.min(NWmax, Math.max(this.NW, Math.round(1.3 * j)));
+      let ab = 0, eb = 0;
+      for (let k = pd - nw; k < pd; k++){ const b = y[(k + o) & MD]; ab += y[k & MD] * b; eb += b * b; }
+      const c = ab / Math.sqrt(ea[nw] * eb + 1e-20);
+      cs[j] = c; if (c > best) best = c;
+    }
+    // the shortest jump that is about as good as the best: a single vibration,
+    // not two. Only a real peak: a low note looks much like itself a moment
+    // later, so the short end of the range is no match by being high.
+    const floor = Math.max(need, best - 0.03);
+    let pick = -1;
+    for (let j = jLo + 1; j < jHi; j++){
+      const c = cs[j];
+      if (c >= floor && c >= cs[j - 1] && c > cs[j + 1]){ pick = j; break; }
+    }
+    if (pick < 0){
+      if (need > 0) return null;
+      for (let j = jLo; j <= jHi; j++) if (cs[j] === best){ pick = j; break; }
+    }
+    // to the sample, at the full rate
+    const x = this.x, M = this.M, RW = this.RW, ip = Math.floor(p);
+    let ea2 = 0;
+    for (let k = ip - RW; k < ip; k++){ const v = x[k & M]; ea2 += v * v; }
+    let J = pick * D, bc = -2;
+    const lo = Math.max(minJ, pick * D - D - 1), hi = Math.min(maxJ, pick * D + D + 1);
+    for (let jj = lo; jj <= hi; jj++){
+      const o = dir * jj;
+      let ab = 0, eb = 0;
+      for (let k = ip - RW; k < ip; k++){ const b = x[(k + o) & M]; ab += x[k & M] * b; eb += b * b; }
+      const c = ab / Math.sqrt(ea2 * eb + 1e-20);
+      if (c > bc){ bc = c; J = jj; }
+    }
+    return { J, c: best };
+  }
+
+  process(inputs, outputs){
+    const inp = inputs[0] || [], out = outputs[0][0], mon = outputs[1] ? outputs[1][0] : null;
+    const n = out.length, nch = inp.length;
+    // which channel has the bass: the louder one, once it is clearly louder for a moment
+    for (let k = 0; k < Math.min(2, nch); k++){
+      const c = inp[k]; let s = 0;
+      for (let i = 0; i < n; i++) s += c[i] * c[i];
+      this.lv[k] = 0.97 * this.lv[k] + 0.03 * (s / n);
+    }
+    if (this.chan >= 0 && this.chan < nch) this.live = this.chan;
+    else if (nch > 1){
+      // only to an input that is being played: louder than this one, and near
+      // how loud the bass has been, so an unused input's hiss never takes over
+      const o = 1 - this.live;
+      this.hold = Math.max(this.lv[this.live], this.hold * this.holdFall);
+      if (this.lv[o] > 3e-6 && this.lv[o] > 4 * this.lv[this.live] && this.lv[o] > 0.1 * this.hold){ if (++this.lean > 40){ this.live = o; this.lean = 0; this.hold = this.lv[o]; } }
+      else this.lean = 0;
+    } else this.live = 0;
+    const src = nch ? inp[Math.min(this.live, nch - 1)] : null;
+
+    // into the buffers
+    const x = this.x, M = this.M, y = this.y, MD = this.MD, D = this.DEC, b = this.bq, z = this.z;
+    const w0 = this.w;
+    for (let i = 0; i < n; i++){
+      const v = src ? src[i] : 0;
+      const a = Math.abs(v); if (a > this.peak) this.peak = a;
+      x[this.w & M] = v;
+      let u = b.b0 * v + z[0]; z[0] = b.b1 * v - b.a1 * u + z[1]; z[1] = b.b2 * v - b.a2 * u;
+      let u2 = b.b0 * u + z[2]; z[2] = b.b1 * u - b.a1 * u2 + z[3]; z[3] = b.b2 * u - b.a2 * u2;
+      if ((this.w % D) === 0){ y[this.wd & MD] = u2; this.wd++; }
+      // a pluck: a sudden burst of the bright click a ringing note does not have
+      const h = v - this.pv; this.pv = v; this.hfAcc += h * h;
+      if ((this.w & 31) === 31){
+        const e = this.hfAcc / 32;
+        if (e > 1e-7 && e > 10 * this.hfAvg && this.w - this.A > 0.025 * sampleRate){ this.A = this.w - 48; }
+        this.hfAvg = 0.95 * this.hfAvg + 0.05 * e; this.hfAcc = 0;
+      }
+      this.w++;
+      if (mon) mon[i] = v;
+    }
+    if (this.p < 0) this.p = w0 - this.DMIN;
+
+    const r = this.r, L = this.L, DMIN = this.DMIN;
+    for (let i = 0; i < n; i++){
+      const wi = w0 + i + 1;                            // samples before this one are in
+      let d = wi - this.p;
+      if (d > this.N - 4096 || (d < DMIN && this.f < 0)){ this.p = wi - DMIN; this.f = -1; d = DMIN; }   // lost: start again close behind
+      if (wi >= this.nextT){
+        // measured on the newest input, where every length can be compared
+        this.T = this.search(-1, wi - DMIN, this.Jmin, this.Jmax, 0).J;
+        this.nextT = wi + 384;
+      }
+      const trig = DMIN + L * (r - 1) + 2, upMin = Math.max(this.Jmin, Math.ceil(L * (r - 1) * 1.15) + 8);
+      if (this.f < 0){
+        // going up, a pluck not read yet: if the jump after it would land
+        // before its end, it would be heard twice — jump now instead, with a
+        // crossfade short enough to be over before the head gets there
+        let early = false;
+        if (r > 1 && this.A > this.p && d > trig){
+          const ahead = this.A - this.p, dA = d - ahead * (r - 1) / r;
+          const run = (dA - trig) * r / (r - 1);
+          const Lp = Math.floor(ahead / r) - 8;
+          if (run < Math.max(upMin, this.T) + this.C && Lp >= 48){ early = true; this.Lc = Math.min(L, Lp); }
+        }
+        if (r > 1 && (early || d <= trig)){
+          // catching up: back by a whole number of vibrations, and far enough
+          // that the crossfade is over before it catches up again
+          let hi = this.Jmax + Math.ceil(L * (r - 1));
+          // a pluck just read: land after its click if a jump that short will do
+          const past = this.p - this.A - this.C;
+          if (!early && this.A < this.p && past >= upMin + 2 * D && past < hi) hi = past;
+          const s = this.search(-1, this.p, upMin, hi, 0);
+          this.q = this.p - s.J; this.f = 0;
+          if (!early) this.Lc = L;
+        } else if (r <= 1 && d >= DMIN + this.T + 8){
+          // falling behind (or behind from before): ahead by as many whole
+          // vibrations as there is room for, the last bit found by comparing
+          const T = this.T, k = Math.max(1, Math.floor(Math.min(d - DMIN - 8, this.Jmax) / T));
+          const lo = Math.max(this.Jmin, Math.floor(k * T * 0.96)), hi = Math.min(Math.floor(d - DMIN - 1), Math.ceil(k * T * 1.04));
+          const s = this.search(1, this.p, lo, hi, 0);
+          this.q = this.p + s.J; this.f = 0; this.Lc = L;
+        }
+      }
+      let v;
+      if (this.f >= 0){
+        const g = 0.5 - 0.5 * Math.cos(Math.PI * this.f / this.Lc);
+        if (wi - this.p < DMIN) this.p = wi - DMIN;     // the old head may not overtake the input either
+        if (wi - this.q < DMIN) this.q = wi - DMIN;
+        v = (1 - g) * this.read(this.p) + g * this.read(this.q);
+        this.q += r;
+        if (++this.f >= this.Lc){ this.p = this.q; this.f = -1; }
+        else this.p += r;
+      } else {
+        v = this.read(this.p);
+        this.p += r;
+      }
+      this.gw += (this.wet - this.gw) * 0.002;
+      this.gd += (this.dry - this.gd) * 0.002;
+      let o = this.gw * v + this.gd * (src ? src[i] : 0);
+      // turned up past the top: rounded off gently instead of clipped hard
+      const ao = Math.abs(o);
+      if (ao > 1) this.over = true;
+      if (ao > 0.7) o = Math.sign(o) * (0.7 + 0.3 * Math.tanh((ao - 0.7) / 0.3));
+      out[i] = o;
+      const ap = Math.abs(o); if (ap > this.opk) this.opk = ap;
+      this.dSum += d; this.dN++;
+    }
+
+    this.tell += n;
+    if (this.tell >= sampleRate / 20){
+      this.port.postMessage({ peak: this.peak, outPeak: this.opk, over: this.over, delay: this.dSum / this.dN / sampleRate, live: this.live, nch });
+      this.tell = 0; this.peak = 0; this.dSum = 0; this.dN = 0; this.opk = 0; this.over = false;
+    }
+    return true;
+  }
+}
+registerProcessor("tunewarp-shifter", Shifter);
+</script>
+
+<script>
+const $ = s => document.querySelector(s);
+const NAMES = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+const INTERVALS = ["", "a semitone", "a whole tone", "a minor third", "a major third", "a fourth", "a tritone",
+                   "a fifth", "a minor sixth", "a major sixth", "a minor seventh", "a major seventh", "an octave"];
+const K = {
+  semis: "tunewarp-semis", from: "tunewarp-from", vol: "tunewarp-volume",
+  dry: "tunewarp-dry", out: "tunewarp-output", input: "tunewarp-input",
+};
+// Settings saved under the old name (Live transpose) carry over once.
+const OLD = { semis: "threeline-transpose-semis", from: "threeline-transpose-from", vol: "threeline-transpose-volume",
+  dry: "threeline-transpose-dry", out: "threeline-transpose-output", input: "threeline-input" };
+for (const k in K){
+  const old = localStorage.getItem(OLD[k]);
+  if (old !== null && localStorage.getItem(K[k]) === null) localStorage.setItem(K[k], old);
+}
+const num = (k, d, lo, hi) => { const v = +(localStorage.getItem(k) ?? d); return Number.isFinite(v) && v >= lo && v <= hi ? v : d; };
+const signed = v => v > 0 ? "+" + v : v < 0 ? "−" + -v : "0";
+
+let semis = num(K.semis, 0, -12, 12);
+let keyFrom = num(K.from, 4, 0, 11);                      // E
+let vol = num(K.vol, 70, 0, 100), dry = num(K.dry, 0, 0, 100);
+let tapSets = "to";                                        // what a tap on the keyboard sets: the song's key or the sung one
+let run = null;                                            // { ctx, stream, node, an, buf, timer, chain }
+
+/* ---------- the unit, scaled to the window ---------- */
+
+function fit(){
+  const unit = $("#unit"), stage = $("#stage");
+  if (innerWidth < 760){ unit.style.transform = ""; stage.style.width = stage.style.height = ""; return; }
+  const k = Math.min(1, (document.documentElement.clientWidth - 32) / 1164);
+  unit.style.transform = k < 1 ? `scale(${k})` : "";
+  stage.style.width = 1164 * k + "px";
+  stage.style.height = unit.offsetHeight * k + "px";
+}
+addEventListener("resize", fit);
+
+// Offline: a service worker keeps a copy of the page (not from file://, where there is none).
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol))
+  navigator.serviceWorker.register("sw.js").catch(e => console.warn("No offline copy:", e));
+$("#reqsWarn").hidden = typeof AudioContext !== "undefined" && "setSinkId" in AudioContext.prototype;
+
+/* ---------- knobs ---------- */
+
+// A knob: drag up or down, scroll, arrow keys, double-click for its rest value.
+function knob(el, o){
+  let drag = null;
+  el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); drag = { y: e.clientY, v: o.get() }; el.focus(); e.preventDefault(); });
+  el.addEventListener("pointermove", e => { if (drag) o.set(drag.v + (drag.y - e.clientY) / o.px); });
+  const end = () => { drag = null; };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  el.addEventListener("wheel", e => { e.preventDefault(); o.set(o.get() - Math.sign(e.deltaY) * o.wheel); }, { passive: false });
+  el.addEventListener("dblclick", () => o.set(o.rest));
+  el.addEventListener("keydown", e => {
+    const up = e.key === "ArrowUp" || e.key === "ArrowRight", down = e.key === "ArrowDown" || e.key === "ArrowLeft";
+    if (up || down){ o.set(o.get() + (up ? o.step : -o.step)); }
+    else if (e.key === "PageUp" || e.key === "PageDown"){ o.set(o.get() + (e.key === "PageUp" ? 5 : -5) * o.step); }
+    else if (e.key === "Home"){ o.set(o.min); } else if (e.key === "End"){ o.set(o.max); }
+    else return;
+    e.preventDefault(); e.stopPropagation();
+  });
+}
+const rotate = (el, deg) => { for (const g of el.querySelectorAll(".rot")) g.style.transform = `rotate(${deg}deg)`; };
+
+// the shift dial: 25 positions over 270°
+{
+  const dial = $("#dial");
+  for (let v = -12; v <= 12; v++){
+    const a = v / 12 * 135, r = a * Math.PI / 180, major = v % 3 === 0;
+    const t = document.createElement("i");
+    t.className = "tick" + (major ? " major" : ""); t.dataset.v = v;
+    t.style.cssText = `left:${150 + 118 * Math.sin(r)}px;top:${150 - 118 * Math.cos(r)}px;height:${major ? 14 : 8}px;--a:${a}deg`;
+    dial.prepend(t);
+    if (major){
+      const n = document.createElement("span");
+      n.className = "num"; n.dataset.v = v; n.textContent = signed(v); n.setAttribute("aria-hidden", "true");
+      n.style.cssText = `left:${150 + 140 * Math.sin(r)}px;top:${150 - 140 * Math.cos(r)}px`;
+      dial.prepend(n);
+    }
+  }
+}
+knob($("#shiftKnob"), { get: () => semis, set: v => setSemis(Math.round(v)), px: 12, wheel: 1, step: 1, rest: 0, min: -12, max: 12 });
+
+// the two small knobs, with a ring of 13 lights
+const SMALL = `<svg width="92" height="92" viewBox="0 0 100 100" aria-hidden="true">
+  <circle cx="50" cy="54" r="48" fill="rgba(0,0,0,.45)"/><circle cx="50" cy="50" r="48" fill="#1b1c1f"/>
+  <g class="rot" style="transform-origin:50px 50px"><circle cx="50" cy="50" r="44.5" fill="none" stroke="#45484e" stroke-width="5" stroke-dasharray="2 2.4"/></g>
+  <circle cx="50" cy="50" r="34" fill="#2e3034" stroke="#4d5056"/><circle cx="44" cy="42" r="22" fill="rgba(255,255,255,.05)"/>
+  <g class="rot" style="transform-origin:50px 50px"><line x1="50" y1="8" x2="50" y2="28" stroke="#eef0f3" stroke-width="4" stroke-linecap="round"/></g></svg>`;
+for (const w of ["#volWell", "#dryWell"]){
+  const well = $(w);
+  well.querySelector(".knob").innerHTML = SMALL;
+  for (let i = 0; i < 13; i++){
+    const r = (-135 + 270 * i / 12) * Math.PI / 180, d = document.createElement("i");
+    d.className = "dot"; d.style.cssText = `left:${70 + 64 * Math.sin(r)}px;top:${70 - 64 * Math.cos(r)}px`;
+    well.append(d);
+  }
+}
+knob($("#volKnob"), { get: () => vol, set: v => { vol = Math.max(0, Math.min(100, Math.round(v))); mix(); }, px: 1.5, wheel: 3, step: 2, rest: 50, min: 0, max: 100 });
+knob($("#dryKnob"), { get: () => dry, set: v => { dry = Math.max(0, Math.min(100, Math.round(v))); mix(); }, px: 1.5, wheel: 3, step: 2, rest: 0, min: 0, max: 100 });
+function smallKnob(well, v){
+  rotate(well.querySelector(".knob"), -135 + 270 * v / 100);
+  well.querySelectorAll(".dot").forEach((d, i) => d.classList.toggle("on", v > 0 && i / 12 <= v / 100 + 1e-9));
+}
+
+/* ---------- the keyboard: one octave, C to B ---------- */
+
+{
+  const piano = $("#piano"), whites = [0, 2, 4, 5, 7, 9, 11];
+  for (let pc = 0; pc < 12; pc++){
+    const b = document.createElement("button"), white = whites.includes(pc);
+    b.className = white ? "w" : "b"; b.dataset.pc = pc;
+    b.style.left = white ? `calc(${whites.indexOf(pc)} * 100% / 7)` : `calc(${whites.indexOf(pc - 1) + 1} * 100% / 7 - 21px)`;
+    b.innerHTML = `<span class="tag"></span><span>${NAMES[pc]}</span>`;
+    b.addEventListener("click", () => {
+      if (tapSets === "from"){ keyFrom = pc; localStorage.setItem(K.from, keyFrom); setSemis(semis); }
+      else {
+        // the nearer way, down when it is a tritone either way
+        let d = ((pc - keyFrom) % 12 + 12) % 12;
+        if (d >= 6) d -= 12;
+        setSemis(d);
+      }
+    });
+    piano.append(b);
+  }
+}
+function setTapSets(m){
+  tapSets = m;
+  $("#modeFrom").setAttribute("aria-pressed", m === "from"); $("#modeTo").setAttribute("aria-pressed", m === "to");
+}
+$("#modeFrom").addEventListener("click", () => setTapSets("from"));
+$("#modeTo").addEventListener("click", () => setTapSets("to"));
+
+/* ---------- the amount ---------- */
+
+function setSemis(v){
+  semis = Math.max(-12, Math.min(12, v));
+  localStorage.setItem(K.semis, semis);
+  const to = ((keyFrom + semis) % 12 + 12) % 12;
+  $("#amt").textContent = signed(semis);
+  $("#amtName").textContent = semis === 0 ? "as played" : (semis > 0 ? "up " : "down ") + INTERVALS[Math.abs(semis)];
+  $("#kFrom").textContent = NAMES[keyFrom]; $("#kTo").textContent = NAMES[to];
+  const k = $("#shiftKnob");
+  rotate(k, semis / 12 * 135);
+  k.setAttribute("aria-valuenow", semis);
+  k.setAttribute("aria-valuetext", semis === 0 ? "as played" : signed(semis) + " semitones, " + $("#amtName").textContent);
+  for (const t of $("#dial").querySelectorAll(".tick")){
+    const v = +t.dataset.v;
+    t.classList.toggle("on", semis === 0 ? v === 0 : semis > 0 ? v > 0 && v <= semis : v < 0 && v >= semis);
+  }
+  for (const n of $("#dial").querySelectorAll(".num")) n.classList.toggle("on", +n.dataset.v === semis);
+  for (const b of $("#piano").children){
+    const pc = +b.dataset.pc, isFrom = pc === keyFrom, isTo = pc === to && semis !== 0;
+    b.classList.toggle("from", isFrom); b.classList.toggle("to", isTo);
+    b.firstChild.textContent = isFrom && isTo ? "SONG·SING" : isFrom ? "SONG" : isTo ? "SING" : "";
+    b.setAttribute("aria-label", NAMES[pc] + (isFrom ? ", the song's key" : "") + (isTo || (isFrom && semis === 0) ? ", the key it sounds in" : ""));
+  }
+  $("#down").disabled = semis <= -12; $("#up").disabled = semis >= 12;
+  if (run) run.node.port.postMessage({ semis });
+}
+$("#down").addEventListener("click", () => setSemis(semis - 1));
+$("#up").addEventListener("click", () => setSemis(semis + 1));
+$("#zero").addEventListener("click", () => setSemis(0));
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowLeft" || e.key === "-"){ setSemis(semis - 1); e.preventDefault(); }
+  else if (e.key === "ArrowRight" || e.key === "+" || e.key === "="){ setSemis(semis + 1); e.preventDefault(); }
+  else if (e.key === "0"){ setSemis(0); e.preventDefault(); }
+  else if (e.key === " "){
+    e.preventDefault();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // or a focused button would get it too
+    $("#go").click();
+  }
+});
+
+/* ---------- level ---------- */
+
+function mixLevels(){
+  const g = 4 * Math.pow(vol / 100, 2);                    // even along the knob; halfway is as loud as it comes in, the top 4× (+12 dB)
+  return { wet: g, dry: g * Math.pow(dry / 100, 2) };
+}
+function mix(){
+  const db = vol ? Math.round(20 * Math.log10(4 * Math.pow(vol / 100, 2))) : null;
+  const volText = db === null ? "off" : signed(db) + " dB";
+  $("#volV").textContent = volText; $("#dryV").textContent = dry + "%";
+  $("#volKnob").setAttribute("aria-valuenow", vol); $("#volKnob").setAttribute("aria-valuetext", volText);
+  $("#dryKnob").setAttribute("aria-valuenow", dry); $("#dryKnob").setAttribute("aria-valuetext", dry + " percent");
+  smallKnob($("#volWell"), vol); smallKnob($("#dryWell"), dry);
+  localStorage.setItem(K.vol, vol); localStorage.setItem(K.dry, dry);
+  if (run) run.node.port.postMessage(mixLevels());
+}
+
+/* ---------- tuning: how far the played note is off ---------- */
+
+for (let i = -10; i <= 10; i++){ const s = document.createElement("i"); if (!i) s.className = "mid"; $("#tuneBar").append(s); }
+function showTune(c){
+  const bar = $("#tuneBar").children, ok = c !== null && Math.abs(c) < 3;
+  const at = c === null ? null : ok ? 0 : Math.max(-10, Math.min(10, Math.round(c / 5) || Math.sign(c)));
+  for (let i = 0; i < bar.length; i++) bar[i].classList.toggle("on", at !== null && i - 10 === at);
+  $("#tune").classList.toggle("ok", ok);
+  $("#cents").textContent = c === null ? "–" : ok ? "IN TUNE" : (c > 0 ? "+" : "−") + Math.abs(Math.round(c)) + " ¢";
+  $("#tuneBar").setAttribute("aria-valuenow", c === null ? 0 : Math.round(c));
+}
+
+/* ---------- meters ---------- */
+
+const SEGS = 20, FLOOR = -48;
+for (const m of ["#mIn", "#mOut"]){
+  for (let i = 0; i < SEGS; i++){
+    const s = document.createElement("i");
+    if (i >= SEGS - 2) s.className = "r"; else if (i >= SEGS - 6) s.className = "a";
+    $(m).append(s);
+  }
+}
+const meterState = { in: { hold: 0, clip: 0 }, out: { hold: 0, clip: 0 } };
+// a peak (0…1) as lit segments, with a slowly falling peak light; over: a clip for the light
+function meter(id, clipId, st, peak, over){
+  const db = x => x > 0 ? 20 * Math.log10(x) : -99;
+  st.hold = Math.max(peak, st.hold * 0.96);
+  const lit = Math.round((db(peak) - FLOOR) / -FLOOR * SEGS), hold = Math.round((db(st.hold) - FLOOR) / -FLOOR * SEGS) - 1;
+  const el = $(id);
+  el.childNodes.forEach((s, i) => s.classList.toggle("on", i < lit || (i === hold && hold > 0)));
+  el.setAttribute("aria-valuenow", Math.max(FLOOR, Math.round(db(peak))));
+  if (over) st.clip = Date.now();
+  $(clipId).classList.toggle("on", Date.now() - st.clip < 1500);
+}
+function metersOff(){
+  for (const k of ["in", "out"]) meterState[k] = { hold: 0, clip: 0 };
+  meter("#mIn", "#clipIn", meterState.in, 0, false); meter("#mOut", "#clipOut", meterState.out, 0, false);
+}
+
+/* ---------- start and stop ---------- */
+
+const msg = (t, warn) => { $("#msg").textContent = t; $("#msg").classList.toggle("warn", !!warn); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const IFACE = /evo|audient|focusrite|scarlett|motu|presonus|steinberg|universal audio|apollo|volt|ssl|zoom|behringer|roland|boss|line 6|helix/i;
+const BUILT_IN = /built-in|macbook|imac|internal|ingebouwd|interne/i;
+const BLUETOOTH = /airpods|bluetooth|buds|beats|bose|jabra|wh-1000|wf-1000|powerbeats|sennheiser momentum/i;
+
+const CAN_SINK = "setSinkId" in AudioContext.prototype;
+if (!CAN_SINK){
+  $("#outDev").disabled = true;
+  $("#outDev").innerHTML = `<option value="">The Mac's sound output</option>`;
+  $("#outDev").title = "This browser cannot send sound to a chosen output. Use Chrome or Edge, or make the audio interface the computer's sound output (System Settings › Sound).";
+}
+
+// Both lists, from what the browser tells. Names only come once it may listen.
+function fillDevices(all){
+  const ins = all.filter(d => d.kind === "audioinput"), outs = all.filter(d => d.kind === "audiooutput");
+  if (!ins.some(d => d.label)) return false;
+  const inWas = $("#inDev").value || (run && run.stream.getAudioTracks()[0].getSettings().deviceId) || localStorage.getItem(K.input) || "";
+  $("#inDev").innerHTML = ins.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || "Input " + (i + 1))}</option>`).join("");
+  if (ins.some(d => d.deviceId === inWas)) $("#inDev").value = inWas;
+  else {
+    const iface = ins.find(d => IFACE.test(d.label) && d.deviceId !== "default");
+    if (iface) $("#inDev").value = iface.deviceId;
+  }
+  if (CAN_SINK){
+    const outWas = $("#outDev").value || localStorage.getItem(K.out) || "";
+    $("#outDev").innerHTML = `<option value="">This computer's output</option>` +
+      outs.filter(d => d.deviceId !== "default").map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || "Output " + (i + 1))}</option>`).join("");
+    $("#outDev").value = outs.some(d => d.deviceId === outWas) ? outWas : "";
+  }
+  btCheck(outs);
+  return true;
+}
+async function refreshDevices(){
+  try { fillDevices(await navigator.mediaDevices.enumerateDevices()); } catch(e){}
+}
+if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices){
+  refreshDevices();
+  navigator.mediaDevices.addEventListener("devicechange", refreshDevices);
+}
+
+function running(on){
+  $("#go").setAttribute("aria-pressed", on); $("#goTxt").textContent = on ? "ON" : "START";
+  $("#inLed").classList.toggle("on", on); $("#outLed").classList.toggle("on", on);
+  $("#lcdStatus").textContent = on ? "● LISTENING" : "STANDBY";
+}
+
+function stop(){
+  if (!run) return;
+  clearInterval(run.timer);
+  for (const t of run.stream.getTracks()) t.stop();
+  run.ctx.close();
+  run = null;
+  running(false); metersOff();
+  $("#delay").textContent = "–"; $("#delay").title = "";
+  $("#glass").classList.add("idle"); $("#nPlay").textContent = $("#nSound").textContent = "–";
+  showTune(null);
+  msg("Stopped. Press Start, or Space.");
+}
+
+async function start(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.AudioWorkletNode){
+    msg("This browser cannot listen to an audio input here. Chrome or Edge can; Safari only from a web address, not from a downloaded file.", true);
+    return;
+  }
+  // the audio first, while the click still counts as one
+  const ctx = new AudioContext({ latencyHint: "interactive" });
+  const outId = localStorage.getItem(K.out) || "";
+  try {
+    // a data: address, as a blob: one will not load from a page opened as a file
+    await ctx.audioWorklet.addModule("data:application/javascript;charset=utf-8," + encodeURIComponent($("#shifterSrc").textContent));
+  } catch (err){ ctx.close(); msg("Could not start the shifter: " + (err && err.message || err), true); return; }
+
+  let want = $("#inDev").value || localStorage.getItem(K.input) || "";
+  let stream;
+  for (;;){
+    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } };
+    if (want) audio.deviceId = { exact: want };
+    msg("Asking the browser for the audio input…");
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio }); }
+    catch (err){
+      if (want && err && err.name === "OverconstrainedError"){ localStorage.removeItem(K.input); want = ""; continue; }
+      ctx.close();
+      msg(err && err.name === "NotAllowedError"
+        ? "The browser was not allowed to listen. Allow the microphone for this page (the icon in the address bar), then Start again."
+        : "Could not open the audio input: " + (err && err.message || err), true);
+      return;
+    }
+    // now the names are there: go for an audio interface the first time
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput");
+    const cur = stream.getAudioTracks()[0].getSettings().deviceId || "";
+    if (!want){
+      const iface = devs.find(d => IFACE.test(d.label) && d.deviceId !== "default");
+      if (iface && iface.deviceId !== cur){ for (const t of stream.getTracks()) t.stop(); want = iface.deviceId; continue; }
+    }
+    break;
+  }
+  const all = await navigator.mediaDevices.enumerateDevices();
+  const ins = all.filter(d => d.kind === "audioinput"), outs = all.filter(d => d.kind === "audiooutput");
+  const track = stream.getAudioTracks()[0], set = track.getSettings();
+  const cur = set.deviceId || "";
+  $("#inDev").value = "";
+  fillDevices(all);
+  $("#inDev").value = cur;
+  if (want) localStorage.setItem(K.input, cur);
+  const inLabel = (ins.find(d => d.deviceId === cur) || ins.find(d => d.deviceId === "default") || {}).label || "";
+  if (BUILT_IN.test(inLabel)){
+    for (const t of stream.getTracks()) t.stop(); ctx.close();
+    msg("That is the computer's own microphone: played out of its own speakers it howls. Pick the audio interface at IN, then Start.", true);
+    return;
+  }
+
+  if (CAN_SINK && outId && outs.some(d => d.deviceId === outId)){
+    $("#outDev").value = outId;
+    try { await ctx.setSinkId(outId); } catch(e){ $("#outDev").value = ""; }
+  } else $("#outDev").value = "";
+  btCheck(outs);
+
+  if (ctx.state !== "running") try { await ctx.resume(); } catch(e){}
+  const src = ctx.createMediaStreamSource(stream);
+  const node = new AudioWorkletNode(ctx, "tunewarp-shifter", {
+    numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [1, 1],
+    channelCount: 2, channelCountMode: "explicit", channelInterpretation: "discrete",
+    processorOptions: { semis, ...mixLevels() },
+  });
+  src.connect(node);
+  node.connect(ctx.destination, 0);
+  // the note being played, for the "you play / it sounds" line
+  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1000; lp.Q.value = 0.7;
+  const an = ctx.createAnalyser(); an.fftSize = 4096;
+  node.connect(lp, 1); lp.connect(an);
+
+  run = { ctx, stream, node, an, buf: new Float32Array(an.fftSize), timer: 0, delay: 0, peak: 0, outPeak: 0, over: false,
+          chain: (ctx.baseLatency || 0) + (ctx.outputLatency || 0) + (set.latency || 0), hist: [] };
+  node.port.onmessage = e => {
+    if (!run) return;
+    const d = e.data;
+    run.delay = d.delay; run.peak = Math.max(run.peak, d.peak); run.outPeak = Math.max(run.outPeak, d.outPeak || 0); run.over = run.over || !!d.over;
+  };
+  mix();
+  run.timer = setInterval(tick, 50);
+  track.addEventListener("ended", () => { if (run && run.stream === stream){ stop(); msg("The input went away. Pick it again and Start.", true); } });
+  running(true);
+  msg("Listening to " + (inLabel || "the input") + (set.channelCount > 1 ? ", whichever input is played" : "") + ".");
+}
+
+function btCheck(outs){
+  const id = $("#outDev").value;
+  const o = id ? outs.find(d => d.deviceId === id) : outs.find(d => d.deviceId === "default");
+  $("#btWarn").hidden = !(o && BLUETOOTH.test(o.label));
+}
+
+$("#go").addEventListener("click", () => { if (run) stop(); else start(); });
+$("#inDev").addEventListener("change", () => {
+  localStorage.setItem(K.input, $("#inDev").value);
+  if (run){ stop(); start(); }
+});
+$("#outDev").addEventListener("change", async () => {
+  const id = $("#outDev").value;
+  localStorage.setItem(K.out, id);
+  if (run){
+    try { await run.ctx.setSinkId(id); } catch(e){ msg("Could not switch to that output.", true); }
+    run.chain = (run.ctx.baseLatency || 0) + (run.ctx.outputLatency || 0) + (run.stream.getAudioTracks()[0].getSettings().latency || 0);
+  }
+  btCheck((await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audiooutput"));
+});
+
+/* ---------- what is shown while playing ---------- */
+
+// The fundamental of a buffer (YIN), as in the editor's tuner.
+function detectPitch(buf, sr){
+  const D = Math.max(1, Math.floor(sr / 11000));
+  const n = Math.floor(buf.length / D);
+  const x = new Float32Array(n);
+  for (let i = 0; i < n; i++){ let a = 0; for (let k = 0; k < D; k++) a += buf[i * D + k]; x[i] = a / D; }
+  const fs = sr / D;
+  const tauMin = Math.max(2, Math.floor(fs / 1100));
+  const tauMax = Math.min(Math.floor(fs / 27), Math.floor(n / 2));
+  const W = n - tauMax;
+  if (W < tauMax) return null;
+  const c = new Float32Array(tauMax + 1);
+  c[0] = 1;
+  let run = 0;
+  for (let tau = 1; tau <= tauMax; tau++){
+    let sum = 0;
+    for (let j = 0; j < W; j++){ const v = x[j] - x[j + tau]; sum += v * v; }
+    run += sum; c[tau] = run > 0 ? sum * tau / run : 1;
+  }
+  let tau = -1;
+  for (let t = tauMin; t <= tauMax; t++) if (c[t] < 0.15){ while (t + 1 <= tauMax && c[t + 1] < c[t]) t++; tau = t; break; }
+  if (tau < 0) return null;
+  let shift = 0;
+  if (tau > 1 && tau < tauMax){ const a = c[tau - 1], b = c[tau], e = c[tau + 1], den = a + e - 2 * b; if (den > 0) shift = 0.5 * (a - e) / den; }
+  return { hz: fs / (tau + shift), clarity: 1 - c[tau] };
+}
+const noteName = midi => NAMES[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
+
+function tick(){
+  const st = run;
+  if (!st) return;
+  meter("#mIn", "#clipIn", meterState.in, st.peak, st.peak >= 0.99);
+  meter("#mOut", "#clipOut", meterState.out, st.outPeak, st.over);
+  st.peak = 0; st.outPeak = 0; st.over = false;
+  const ms = x => Math.round(x * 1000);
+  $("#delay").textContent = ms(st.chain + st.delay) + " ms";
+  $("#delay").title = `${ms(st.chain)} ms audio in and out, ${ms(st.delay)} ms shifting`;
+
+  st.an.getFloatTimeDomainData(st.buf);
+  let s = 0; for (const v of st.buf) s += v * v;
+  const p = Math.sqrt(s / st.buf.length) > 0.002 ? detectPitch(st.buf, st.ctx.sampleRate) : null;
+  if (p && p.clarity > 0.85 && p.hz > 26 && p.hz < 1100){
+    const m = 69 + 12 * Math.log2(p.hz / 440), midi = Math.round(m);
+    st.hist.push(midi); if (st.hist.length > 3) st.hist.shift();
+    // the cents of the last few readings of this note, the middle one shown: steady while the string rings
+    if (st.centsOf !== midi){ st.centsOf = midi; st.cents = []; }
+    st.cents.push((m - midi) * 100); if (st.cents.length > 5) st.cents.shift();
+    if (st.hist.every(n => n === midi)){
+      $("#nPlay").textContent = noteName(midi);
+      $("#nSound").textContent = noteName(midi + semis);
+      $("#glass").classList.remove("idle");
+      showTune([...st.cents].sort((a, b) => a - b)[st.cents.length >> 1]);
+    }
+    st.quiet = 0;
+  } else if (++st.quiet > 24){ $("#glass").classList.add("idle"); showTune(null); }
+}
+
+setSemis(semis);
+mix();
+metersOff();
+showTune(null);
+fit();
+if (document.fonts) document.fonts.ready.then(fit);
+</script>
+</body>
+</html>

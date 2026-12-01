@@ -8,7 +8,7 @@
     await ctx.audioWorklet.addModule("data:application/javascript;charset=utf-8," + encodeURIComponent(src));
     const buf = ctx.createBuffer(2, input.length, SR); buf.getChannelData(0).set(input);
     const s = ctx.createBufferSource(); s.buffer = buf;
-    const node = new AudioWorkletNode(ctx, "threeline-shifter", { numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [1, 1],
+    const node = new AudioWorkletNode(ctx, "tunewarp-shifter", { numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [1, 1],
       channelCount: 2, channelCountMode: "explicit", channelInterpretation: "discrete", processorOptions: { semis } });
     s.connect(node); node.connect(ctx.destination, 0); s.start();
     return (await ctx.startRendering()).getChannelData(0);

@@ -1,8 +1,8 @@
 {
-  "name": "Live transpose",
-  "short_name": "Transpose",
+  "name": "Tunewarp",
+  "short_name": "Tunewarp",
   "description": "Play the bass in another key with the fingering you know: a live pitch shifter.",
-  "start_url": "./live-transpose.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#141518",

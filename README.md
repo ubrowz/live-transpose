@@ -1,10 +1,10 @@
-# Live transpose
+# Tunewarp
 
 A single HTML page: play the bass through an audio interface (Audient EVO 4) and hear it in the
 headphones moved up or down by a number of semitones. The point: play songs in a new singer's key
 with the fingering you already know.
 
-**Use it:** https://ubrowz.github.io/live-transpose/ — no install, no server.
+**Use it:** https://ubrowz.github.io/tunewarp/ — no install, no server.
 
 **Offline, as an app:** in Chrome, open the link once and use the install button at the right of the address bar (or
 ⋮ → Cast, save and share → Install page as app). It then opens from the Dock or Launchpad in its own window and works
@@ -24,12 +24,12 @@ To run it locally instead, serve the folder and open the page in Chrome or Edge,
 python3 -m http.server 8765 --bind 127.0.0.1   # in this folder
 ```
 
-Then open http://127.0.0.1:8765/live-transpose.html. Opened as a `file://` page it works too, but Chrome forgets the
+Then open http://127.0.0.1:8765/. Opened as a `file://` page it works too, but Chrome forgets the
 microphone permission there, so device names (and so the EVO 4 in the OUT list) only show after Start. From
 `127.0.0.1` the permission sticks and both lists fill when the page opens. Use `127.0.0.1`, not `localhost`, if
 another server already holds the port on IPv6.
 
-Split off from Threeline (the bass notation editor, `~/Software/Bass notation`) on 1 Dec 2026. It shares
+Called Live transpose at first (renamed 1 Dec 2026). Split off from Threeline (the bass notation editor, `~/Software/Bass notation`) on 1 Dec 2026. It shares
 the device-picking and YIN pitch code with Threeline's Listen panel, but nothing else.
 
 ## Setup
@@ -139,10 +139,10 @@ Headless Chrome driven over the DevTools protocol from Node 22 (no npm installs)
 
 ```sh
 cd tests
-node cdp.mjs "$PWD/../live-transpose.html" "$(cat bassline.js)"      # pitch per note, delay, CPU, for several shifts
-node cdp.mjs "$PWD/../live-transpose.html" "$(cat steady-tones.js)"  # pitch over time and splatter, per note × shift
-node cdp.mjs "$PWD/../live-transpose.html" "$(cat plucks.js)"        # doubled plucks and how soon each pluck sounds
-node cdpmic.mjs "$PWD/../live-transpose.html" '<expr>' [w h out.png] # with Chrome's fake microphone, for the UI
+node cdp.mjs "$PWD/../index.html" "$(cat bassline.js)"      # pitch per note, delay, CPU, for several shifts
+node cdp.mjs "$PWD/../index.html" "$(cat steady-tones.js)"  # pitch over time and splatter, per note × shift
+node cdp.mjs "$PWD/../index.html" "$(cat plucks.js)"        # doubled plucks and how soon each pluck sounds
+node cdpmic.mjs "$PWD/../index.html" '<expr>' [w h out.png] # with Chrome's fake microphone, for the UI
 ```
 
 The tests render through an `OfflineAudioContext` and pass the starting shift as `processorOptions`

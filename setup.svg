@@ -9,7 +9,7 @@
   </defs>
 
   <rect width="960" height="520" fill="#ffffff"/>
-  <text x="480" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#1d1d1f">Live transpose: the set-up</text>
+  <text x="480" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#1d1d1f">Tunewarp: the set-up</text>
 
   <!-- Bass guitar -->
   <g>
@@ -42,7 +42,7 @@
   <g>
     <rect x="660" y="70" width="280" height="200" rx="12" fill="#f2f4f7" stroke="#6b7280" stroke-width="2"/>
     <rect x="676" y="90" width="248" height="140" rx="6" fill="#ffffff" stroke="#c5cad3"/>
-    <text x="800" y="112" text-anchor="middle" font-size="14" font-weight="700" fill="#1d1d1f">Chrome: live-transpose page</text>
+    <text x="800" y="112" text-anchor="middle" font-size="14" font-weight="700" fill="#1d1d1f">Chrome: Tunewarp page</text>
     <text x="690" y="142" font-size="14" fill="#1d1d1f">Input</text>
     <rect x="748" y="127" width="160" height="24" rx="5" fill="#eef5ff" stroke="#2f6fbf"/>
     <text x="758" y="144" font-size="14" font-weight="600" fill="#2f6fbf">EVO4 ▾</text>

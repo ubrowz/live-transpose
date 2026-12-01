@@ -1,7 +1,7 @@
-// Keeps Live transpose working offline. Online, every request goes to the network first, so a new version arrives
+// Keeps Tunewarp working offline. Online, every request goes to the network first, so a new version arrives
 // on the next load; the copy is kept. Offline, the kept copy is used.
-const CACHE = "live-transpose-v1";
-const FILES = ["./", "index.html", "live-transpose.html", "manifest.webmanifest", "setup.svg",
+const CACHE = "tunewarp-v1";
+const FILES = ["./", "index.html", "manifest.webmanifest", "setup.svg",
                "icons/icon.svg", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -21,6 +21,6 @@ self.addEventListener("fetch", e => {
     fetch(req).then(res => {
       if (res.ok){ const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match("live-transpose.html")))
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match("index.html")))
   );
 });
