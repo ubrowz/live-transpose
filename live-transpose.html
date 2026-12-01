@@ -11,6 +11,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141518">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>Live transpose — pitch shifter</title>
 <style>
   :root{
@@ -571,6 +575,10 @@ function fit(){
   stage.style.height = unit.offsetHeight * k + "px";
 }
 addEventListener("resize", fit);
+
+// Offline: a service worker keeps a copy of the page (not from file://, where there is none).
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol))
+  navigator.serviceWorker.register("sw.js").catch(e => console.warn("No offline copy:", e));
 $("#reqsWarn").hidden = typeof AudioContext !== "undefined" && "setSinkId" in AudioContext.prototype;
 
 /* ---------- knobs ---------- */

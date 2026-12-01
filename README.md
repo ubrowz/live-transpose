@@ -6,6 +6,11 @@ with the fingering you already know.
 
 **Use it:** https://ubrowz.github.io/live-transpose/ — no install, no server.
 
+**Offline, as an app:** in Chrome, open the link once and use the install button at the right of the address bar (or
+⋮ → Cast, save and share → Install page as app). It then opens from the Dock or Launchpad in its own window and works
+without internet, for instance at a gig without Wi-Fi. When online it fetches the newest version; offline it uses the kept copy
+(`sw.js`). Even without installing, a page opened once in Chrome keeps working offline.
+
 > **Before you try it**
 > - **Chrome or Edge on a computer.** Safari and Firefox cannot choose the output; phones and tablets are untested.
 > - **An audio interface with an instrument input** (such as the Audient EVO 4), and **wired** headphones in it.
