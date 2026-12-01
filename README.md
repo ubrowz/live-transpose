@@ -27,6 +27,20 @@ the device-picking and YIN pitch code with Threeline's Listen panel, but nothing
 - Laptop speakers cannot play a bass's fundamental: it sounds thin and noisy there. Judge it on headphones.
 - The computer's built-in microphone is refused, because it howls through the speakers.
 
+### Into a bass amp
+
+Bass → EVO 4 input → Mac (shifted) → EVO 4 line output → amp.
+
+- Use one of the EVO 4's two ¼" line outputs on the back. The page's output is mono and goes to both.
+- Best into a line-level input on the amp: FX Return, Aux In or Line In.
+- Into a normal instrument input it works, but line level is much hotter than a pickup: start with the EVO 4's output knob
+  low and turn up slowly, or the amp's preamp distorts. A reamp box brings it back to instrument level properly.
+- A normal guitar cable (TS) from the line output is fine; a short TRS cable too.
+- Page Output on the EVO 4, monitor mix fully to playback, Unshifted at 0, or the unshifted bass goes to the amp as well.
+- Hum (50 Hz) is a ground loop between computer and amp: run the MacBook on battery, or use a DI/reamp box with ground lift.
+- The amp adds no delay of note; the page's delay figure holds. Distance to the speaker adds about 3 ms per metre.
+- No microphone in the chain, so no feedback.
+
 ## How it shifts
 
 An AudioWorklet (the `#shifterSrc` script in the page, loaded as a `data:` URL because a `blob:` URL
