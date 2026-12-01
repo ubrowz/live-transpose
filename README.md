@@ -31,6 +31,8 @@ the device-picking and YIN pitch code with Threeline's Listen panel, but nothing
 
 Bass → EVO 4 input → Mac (shifted) → EVO 4 line output → amp.
 
+![The set-up: bass into the EVO 4, USB to the computer and back, line out to the amp](setup.svg)
+
 - Use one of the EVO 4's two ¼" line outputs on the back. The page's output is mono and goes to both.
 - Best into a line-level input on the amp: FX Return, Aux In or Line In.
 - Into a normal instrument input it works, but line level is much hotter than a pickup: start with the EVO 4's output knob

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3a3a3a"/>
+    </marker>
+    <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2f6fbf"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#ffffff"/>
+  <text x="480" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#1d1d1f">Live transpose: the set-up</text>
+
+  <!-- Bass guitar -->
+  <g>
+    <rect x="30" y="90" width="175" height="150" rx="12" fill="#f6f1e9" stroke="#8a6d3b" stroke-width="2"/>
+    <!-- a small bass: body, neck, head -->
+    <ellipse cx="85" cy="165" rx="34" ry="26" fill="#c9a26b" stroke="#8a6d3b" stroke-width="1.5"/>
+    <rect x="113" y="160" width="66" height="10" rx="2" fill="#7a5a32"/>
+    <rect x="177" y="155" width="18" height="20" rx="3" fill="#7a5a32"/>
+    <circle cx="80" cy="165" r="7" fill="#3a2a14"/>
+    <text x="117" y="120" text-anchor="middle" font-size="17" font-weight="700" fill="#1d1d1f">Bass guitar</text>
+    <text x="117" y="222" text-anchor="middle" font-size="13" fill="#555">jack output</text>
+  </g>
+
+  <!-- EVO 4 -->
+  <g>
+    <rect x="320" y="80" width="200" height="170" rx="14" fill="#2b2b2e" stroke="#111" stroke-width="2"/>
+    <text x="420" y="110" text-anchor="middle" font-size="18" font-weight="700" fill="#ffffff">Audient EVO 4</text>
+    <circle cx="420" cy="160" r="30" fill="#3d3d42" stroke="#6a6a70" stroke-width="2"/>
+    <circle cx="420" cy="160" r="22" fill="#4a4a50"/>
+    <line x1="420" y1="160" x2="420" y2="140" stroke="#9fd3ff" stroke-width="3" stroke-linecap="round"/>
+    <text x="420" y="214" text-anchor="middle" font-size="12" fill="#cfcfd4">gain up on input 1, input 2 down</text>
+    <text x="420" y="234" text-anchor="middle" font-size="12" fill="#cfcfd4">monitor mix: fully to playback</text>
+    <!-- ports -->
+    <rect x="312" y="150" width="16" height="22" rx="3" fill="#c9a26b" stroke="#8a6d3b"/>
+    <rect x="512" y="150" width="16" height="22" rx="3" fill="#9fd3ff" stroke="#2f6fbf"/>
+    <rect x="400" y="242" width="40" height="16" rx="3" fill="#e0c060" stroke="#8a7020"/>
+  </g>
+
+  <!-- Computer -->
+  <g>
+    <rect x="660" y="70" width="280" height="200" rx="12" fill="#f2f4f7" stroke="#6b7280" stroke-width="2"/>
+    <rect x="676" y="90" width="248" height="140" rx="6" fill="#ffffff" stroke="#c5cad3"/>
+    <text x="800" y="112" text-anchor="middle" font-size="14" font-weight="700" fill="#1d1d1f">Chrome: live-transpose page</text>
+    <text x="690" y="142" font-size="14" fill="#1d1d1f">Input</text>
+    <rect x="748" y="127" width="160" height="24" rx="5" fill="#eef5ff" stroke="#2f6fbf"/>
+    <text x="758" y="144" font-size="14" font-weight="600" fill="#2f6fbf">EVO4 ▾</text>
+    <text x="690" y="177" font-size="14" fill="#1d1d1f">Output</text>
+    <rect x="748" y="162" width="160" height="24" rx="5" fill="#eef5ff" stroke="#2f6fbf"/>
+    <text x="758" y="179" font-size="14" font-weight="600" fill="#2f6fbf">EVO4 ▾</text>
+    <text x="690" y="214" font-size="12" fill="#555">Unshifted 0 · Start</text>
+    <text x="800" y="256" text-anchor="middle" font-size="16" font-weight="700" fill="#1d1d1f">Computer (Mac)</text>
+    <rect x="644" y="150" width="16" height="22" rx="3" fill="#9fd3ff" stroke="#2f6fbf"/>
+  </g>
+
+  <!-- Amplifier -->
+  <g>
+    <rect x="290" y="360" width="260" height="140" rx="12" fill="#1f1f22" stroke="#111" stroke-width="2"/>
+    <rect x="300" y="370" width="240" height="26" rx="4" fill="#3a3a3f"/>
+    <circle cx="325" cy="383" r="7" fill="#d9d9de"/><circle cx="355" cy="383" r="7" fill="#d9d9de"/>
+    <circle cx="385" cy="383" r="7" fill="#d9d9de"/><circle cx="415" cy="383" r="7" fill="#d9d9de"/>
+    <rect x="490" y="375" width="40" height="16" rx="3" fill="#e0c060" stroke="#8a7020"/>
+    <circle cx="420" cy="448" r="42" fill="#2c2c30" stroke="#55555c" stroke-width="2"/>
+    <circle cx="420" cy="448" r="14" fill="#3e3e44"/>
+    <text x="420" y="350" text-anchor="middle" font-size="17" font-weight="700" fill="#1d1d1f">Bass amplifier</text>
+  </g>
+
+  <!-- cable 1: bass to EVO 4 input -->
+  <path d="M205,163 L310,161" fill="none" stroke="#8a6d3b" stroke-width="4" marker-end="url(#arr)"/>
+  <text x="260" y="140" text-anchor="middle" font-size="13" font-weight="600" fill="#1d1d1f">instrument cable</text>
+  <text x="260" y="190" text-anchor="middle" font-size="12" fill="#555">¼" jack</text>
+  <text x="260" y="206" text-anchor="middle" font-size="12" fill="#555">→ input 1</text>
+
+  <!-- cable 2: USB both ways -->
+  <path d="M530,154 L640,154" fill="none" stroke="#2f6fbf" stroke-width="4" marker-end="url(#arrB)"/>
+  <path d="M640,168 L530,168" fill="none" stroke="#2f6fbf" stroke-width="4" marker-end="url(#arrB)"/>
+  <text x="587" y="138" text-anchor="middle" font-size="13" font-weight="600" fill="#1d1d1f">USB cable</text>
+  <text x="587" y="194" text-anchor="middle" font-size="12" fill="#555">USB-C (EVO 4)</text>
+  <text x="587" y="210" text-anchor="middle" font-size="12" fill="#555">→ USB 2</text>
+  <text x="587" y="226" text-anchor="middle" font-size="12" fill="#555">(computer)</text>
+  <text x="587" y="248" text-anchor="middle" font-size="11" fill="#2f6fbf">bass → computer</text>
+  <text x="587" y="263" text-anchor="middle" font-size="11" fill="#2f6fbf">shifted bass ←</text>
+
+  <!-- cable 3: line out to amp -->
+  <path d="M420,258 C420,300 510,310 510,374" fill="none" stroke="#b08a10" stroke-width="4" marker-end="url(#arr)"/>
+  <text x="575" y="310" font-size="13" font-weight="600" fill="#1d1d1f">jack cable</text>
+  <text x="575" y="328" font-size="12" fill="#555">EVO 4 line out (back)</text>
+  <text x="575" y="344" font-size="12" fill="#555">→ amp FX Return / Line In</text>
+  <text x="575" y="360" font-size="12" fill="#555">(instrument input: output knob low)</text>
+
+  <!-- the path in words -->
+  <text x="30" y="300" font-size="13" font-weight="700" fill="#1d1d1f">The sound's path</text>
+  <text x="30" y="322" font-size="12" fill="#555">1. Bass into the EVO 4</text>
+  <text x="30" y="340" font-size="12" fill="#555">2. Over USB to the computer</text>
+  <text x="30" y="358" font-size="12" fill="#555">3. The page shifts it</text>
+  <text x="30" y="376" font-size="12" fill="#555">4. Over USB back to the EVO 4</text>
+  <text x="30" y="394" font-size="12" fill="#555">5. Line out to the amp</text>
+</svg>
