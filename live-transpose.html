@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <!--
   Threeline — Live transpose: play a song in another key with the fingering you know.
-  https://github.com/ubrowz/threeline
+  https://github.com/ubrowz/live-transpose (split off from https://github.com/ubrowz/threeline)
 
   Copyright (c) 2026 Joep Rous. Released under the MIT licence: use it,
   change it, pass it on, sell it — just keep this notice with it.
-  Full text: https://github.com/ubrowz/threeline/blob/main/LICENSE
+  Full text: https://github.com/ubrowz/live-transpose/blob/main/LICENSE
 -->
 <html lang="en">
 <head>
@@ -153,6 +153,9 @@
   .status{display:flex;align-items:center;gap:14px;min-height:34px;padding:8px 14px;border-radius:8px;background:#0d0e10;box-shadow:inset 0 1px 3px rgba(0,0,0,.8);font:12px var(--mono);color:var(--amber-dim)}
   #msg.warn,.status .bt{color:#ff8a6a}
   .status .bt{margin-left:auto}
+  .reqs b{color:#ff8a6a;font-weight:600;display:block}
+  .reqs b[hidden]{display:none}
+  .reqs a{color:inherit}
 
   .help{max-width:1164px;margin:18px auto 0;color:var(--print);font-size:13px;text-align:center}
   .help p{margin:4px 0}
@@ -293,8 +296,10 @@
   <div class="status" role="status"><span id="msg">Press Start, or Space.</span><span class="bt" id="btWarn" hidden>Bluetooth is about 0.2 s behind: too late to play along. Use wired headphones in the interface.</span></div>
 </div>
 </div>
-
 <div class="help">
+  <p class="reqs"><b id="reqsWarn" hidden>This browser cannot choose an output, and the shifter is untested here.</b>
+    Needs Chrome or Edge on a computer, an audio interface with an instrument input (such as the Audient EVO 4) and wired
+    headphones. Tested only on a Mac with Chrome and an EVO 4. <a href="https://github.com/ubrowz/live-transpose#readme">Set-up and notes</a></p>
   <p>Keys: <kbd>←</kbd> <kbd>→</kbd> a semitone, <kbd>0</kbd> as played, <kbd>Space</kbd> start or stop.</p>
   <p>For the shortest delay, use wired headphones in the audio interface. The lowest notes take the longest to shift: they need one vibration to be heard first, and a bass's low E vibration lasts 24 ms. Nothing is recorded or sent anywhere.</p>
 </div>
@@ -566,6 +571,7 @@ function fit(){
   stage.style.height = unit.offsetHeight * k + "px";
 }
 addEventListener("resize", fit);
+$("#reqsWarn").hidden = typeof AudioContext !== "undefined" && "setSinkId" in AudioContext.prototype;
 
 /* ---------- knobs ---------- */
 

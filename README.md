@@ -2,7 +2,18 @@
 
 A single HTML page: play the bass through an audio interface (Audient EVO 4) and hear it in the
 headphones moved up or down by a number of semitones. The point: play songs in a new singer's key
-with the fingering you already know. Serve the folder and open the page in Chrome or Edge, then press Start:
+with the fingering you already know.
+
+**Use it:** https://ubrowz.github.io/live-transpose/ — no install, no server.
+
+> **Before you try it**
+> - **Chrome or Edge on a computer.** Safari and Firefox cannot choose the output; phones and tablets are untested.
+> - **An audio interface with an instrument input** (such as the Audient EVO 4), and **wired** headphones in it.
+>   The computer's built-in microphone is refused, and Bluetooth is too late to play along.
+> - **Tested only on a Mac with Chrome and an EVO 4.** Other set-ups may well work, but nobody has checked.
+> - All audio stays in the browser; nothing is sent anywhere.
+
+To run it locally instead, serve the folder and open the page in Chrome or Edge, then press Start:
 
 ```sh
 python3 -m http.server 8765 --bind 127.0.0.1   # in this folder
