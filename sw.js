@@ -1,6 +1,7 @@
 // Keeps Tunewarp working offline. Online, every request goes to the network first, so a new version arrives
 // on the next load; the copy is kept. Offline, the kept copy is used.
-const CACHE = "tunewarp-v2";
+// Other apps share this address (ubrowz.github.io, such as Threeline), so only Tunewarp's own old copies are removed.
+const CACHE = "tunewarp-v3";
 const FILES = ["./", "index.html", "manifest.webmanifest", "setup.svg",
                "icons/favicon.svg", "icons/favicon-32.png", "icons/icon-180.png", "icons/icon-192.png",
                "icons/icon-512.png", "icons/icon-maskable-512.png"];
@@ -11,7 +12,7 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith("tunewarp-") && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

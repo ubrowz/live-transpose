@@ -101,6 +101,13 @@ Drawn like a piece of hardware, at 1164 px and scaled to fit the window; below 7
 - **IN / OUT meters**: 20 segments, −48…0 dBFS, with a falling peak light. CLIP: input at full scale, or output rounded off hard.
 - Keys: ← → a semitone, 0 as played, Space start/stop. Settings are kept in `localStorage`.
 
+### With Threeline at a gig
+
+Reading the bass parts from [Threeline](https://ubrowz.github.io/threeline/)? Give each song in its playlist a
+Tunewarp shift. With both open in the same browser, from ubrowz.github.io (installed as apps or in tabs), opening a
+song in Threeline sets SHIFT here, and the message line says which song. Songs without a shift go back to 0, once the
+list has any. It works offline: the browser passes the message itself (a `BroadcastChannel` named `ubrowz-gig`).
+
 ### The DRY knob
 
 DRY adds the bass as played, unshifted, to the shifted sound. The shifted sound stays at full level; DRY only adds.
