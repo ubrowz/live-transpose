@@ -97,9 +97,31 @@ Drawn like a piece of hardware, at 1164 px and scaled to fit the window; below 7
   within 0.2 cents; real strings wander a little more while they ring.
 - **Key keyboard**: one octave. With SING IT IN, a tap sets the key it is sung in (the nearer way, down for a tritone);
   with SONG IS IN, it sets the song's key and keeps the shift.
-- **LEVEL** (off … +12 dB) and **DRY** (the unshifted sound mixed in), knobs with a ring of lights.
+- **LEVEL** (off … +12 dB) and **DRY** (the unshifted sound mixed in, see below), knobs with a ring of lights.
 - **IN / OUT meters**: 20 segments, −48…0 dBFS, with a falling peak light. CLIP: input at full scale, or output rounded off hard.
 - Keys: ← → a semitone, 0 as played, Space start/stop. Settings are kept in `localStorage`.
+
+### The DRY knob
+
+DRY adds the bass as played, unshifted, to the shifted sound. The shifted sound stays at full level; DRY only adds.
+
+- **0%** (the default): only the shifted bass. This is the setting for playing in a singer's key.
+- **100%**: both equally loud. The knob is curved like LEVEL: halfway is about a quarter as loud (−12 dB), so most of
+  the change is near the top. LEVEL turns both up or down together, so the balance stays.
+
+With a shift, it makes effects:
+
+- **Octave doubling**: SHIFT −12 and DRY 100% is your bass plus an octave below, like an octave pedal. +12 adds an octave above.
+- **Harmony**: +7 (a fifth) gives power-chord-like doubles; +3 or +4 thirds. A fixed shift ignores the scale, so thirds
+  only fit some notes: better for riffs than whole songs.
+- **Learning a song in a new key**: the original faintly underneath shows what you are actually fingering.
+
+Keep it at 0 when transposing for a singer, and into an amp at a gig: otherwise the song sounds in two keys at once. The
+unshifted sound skips the shifting delay, so it arrives a few milliseconds earlier; on attacks that can sound like a
+slight double.
+
+DRY is not the EVO 4's monitor knob. That one mixes the unshifted bass in inside the interface, never through the page,
+and it reaches the line outputs as well as the headphones; keep it fully to playback.
 
 ## How it shifts
 
