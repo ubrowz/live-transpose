@@ -708,16 +708,6 @@ function setSemis(v){
   $("#down").disabled = semis <= -12; $("#up").disabled = semis >= 12;
   if (run) run.node.port.postMessage({ semis });
 }
-// Threeline's playlist, open in another window or tab of this browser from the same site (ubrowz.github.io), sends the
-// shift of each song it opens, when its list has shifts set; see plTunewarp there.
-if ("BroadcastChannel" in window){
-  new BroadcastChannel("ubrowz-gig").onmessage = e => {
-    const d = e.data || {};
-    if (d.from !== "threeline" || d.type !== "shift" || !Number.isInteger(d.semis) || Math.abs(d.semis) > 12) return;
-    setSemis(d.semis);
-    msg(`Threeline: ${d.title ? "“" + String(d.title).slice(0, 60) + "”, " : ""}shift ${signed(semis)}${semis ? " (" + $("#amtName").textContent + ")" : " (as played)"}.`);
-  };
-}
 $("#down").addEventListener("click", () => setSemis(semis - 1));
 $("#up").addEventListener("click", () => setSemis(semis + 1));
 $("#zero").addEventListener("click", () => setSemis(0));
